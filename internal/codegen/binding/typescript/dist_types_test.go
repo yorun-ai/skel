@@ -44,7 +44,7 @@ func TestDistDeclarationsFollowSelectedTypesAcrossDomains(t *testing.T) {
 	}}
 	view := &codegen.PublicView{Data: []*schema.Data{local}, Services: []*schema.Service{service}}
 	var content string
-	gen := &_Gen{apiView: view, tsImports: map[string]string{"core.model": "@example/model@^1.0.0"}, renderer: binding.NewRendererWithSink("", func(path, body string) error {
+	gen := &_Gen{apiView: view, tsImports: map[string]string{"core.model": "@ex'ample/model@^1.0.0"}, renderer: binding.NewRendererWithSink("", func(path, body string) error {
 		if path != "dist/index.d.ts" {
 			t.Fatalf("unexpected output: %s", path)
 		}
@@ -58,7 +58,7 @@ func TestDistDeclarationsFollowSelectedTypesAcrossDomains(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"import type * as coreModel from '@example/model';",
+		`import type * as coreModel from '@ex\'ample/model';`,
 		"Record<number, coreModel.Record<Uint8Array>>",
 		"export type { $type$sales$Record as Record };",
 		"readonly serviceName: 'sales.ListApiService';",

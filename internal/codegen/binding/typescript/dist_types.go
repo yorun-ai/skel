@@ -36,6 +36,10 @@ func (g *_Gen) genDistDeclarations() {
 	var result _DistDeclarations
 	result.Types.Private = true
 	result.Types.TypeImports = types.buildExternalTypeImports(codegen.ApiTypeRoots(g.apiView.Data, g.apiView.Services))
+	// A validated npm scope can contain an apostrophe inside the import literal.
+	for _, imp := range result.Types.TypeImports {
+		imp.Path = strings.ReplaceAll(imp.Path, "'", `\'`)
+	}
 	values := map[string]bool{}
 	for _, service := range g.apiView.Services {
 		names := buildServiceNames(service.Name)

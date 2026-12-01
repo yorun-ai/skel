@@ -8,7 +8,7 @@ export type { {{.Name}} as {{.Public}} };
 {{ end -}}
 {{ end }}
 {{ if .WireAliases -}}
-// Consumers can reference the types of the generated binary wire descriptors.
+// These embedded types can be named in declarations emitted by consuming packages.
 export declare namespace $Skel {
 {{- range .WireAliases }}
   export type {{.Name}} = {{.Body}};
