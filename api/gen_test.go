@@ -5,7 +5,6 @@ import (
 	"fmt"
 	stdparser "go/parser"
 	"go/token"
-	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -488,19 +487,14 @@ task ExampleTask { trigger manually { input { token: b.Token } } }`, []string{"b
 			if err != nil {
 				t.Fatal(err)
 			}
-			var pkg struct {
-				Peers map[string]string `json:"peerDependencies"`
-			}
-			if err := json.Unmarshal(manifest, &pkg); err != nil {
-				t.Fatal(err)
-			}
-			wantPeers := map[string]string{}
-			versions := map[string]string{"b": "1.2.3", "c": "1.3.0"}
-			for _, name := range tc.api {
-				wantPeers["@example/"+name] = versions[name]
-			}
-			if !maps.Equal(pkg.Peers, wantPeers) {
-				t.Fatalf("TypeScript peers %v, want %v", pkg.Peers, wantPeers)
+			for _, name := range []string{"b", "c", "unused"} {
+				want := false
+				for _, dep := range tc.api {
+					want = want || dep == name
+				}
+				if strings.Contains(string(manifest), `"@example/`+name+`"`) != want {
+					t.Fatalf("wrong TypeScript dependency %s: %s", name, manifest)
+				}
 			}
 			if mappings["unused"] != "example.com/unused@v1.4.0" || len(mappings) != 3 {
 				t.Fatal("generation mutated caller's import mappings")

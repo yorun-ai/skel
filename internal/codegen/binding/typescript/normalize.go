@@ -16,13 +16,13 @@ type RequestOption struct {
 	ApiOnly bool
 	// ApiFilter selects API services/types and optionally prunes unused public types. Requires ApiOnly.
 	ApiFilter codegen.ApiFilter
-	// AsModule emits a JavaScript package with TypeScript declarations.
+	// AsModule emits package metadata for a standalone npm package.
 	AsModule bool
 	// Out is the output directory for generated TypeScript files.
 	Out string
 	// Module is the npm package name used when AsModule is true.
 	Module string
-	// Imports maps imported Skel domains to npm package specifiers.
+	// Imports maps imported Skel domain names to npm package specifiers.
 	Imports map[string]string
 	// ModuleScope derives npm package names for the current and imported domains.
 	ModuleScope string
@@ -66,7 +66,8 @@ func NormalizeOption(option RequestOption) (Option, error) {
 		return Option{}, err
 	}
 	for _, domain := range binding.SortedMapKeys(imports) {
-		if _, _, err := splitImport(imports[domain]); err != nil {
+		path := imports[domain]
+		if err := validateVersionedImport(path, "TypeScript"); err != nil {
 			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid, err.Error())
 		}
 	}
@@ -123,4 +124,21 @@ func normalizeTypeScriptImportMap(values map[string]string) (map[string]string, 
 		normalized[normalizedKey] = value
 	}
 	return normalized, nil
+}
+
+func validateVersionedImport(path, kind string) error {
+	index := strings.LastIndex(path, "@")
+	if index < 0 {
+		return nil
+	}
+	if index == 0 && kind == "go" {
+		return fmt.Errorf("invalid %s import %q: missing module", kind, path)
+	}
+	if index == 0 {
+		return nil
+	}
+	if index == len(path)-1 {
+		return fmt.Errorf("invalid %s import %q: missing version", kind, path)
+	}
+	return nil
 }

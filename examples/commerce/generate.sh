@@ -76,7 +76,5 @@ test -f "$output_root/go/order/task.go"
 test -f "$output_root/go/order/web.go"
 test -f "$output_root/typescript/identity/package.json"
 test -f "$output_root/typescript/order/package.json"
-test -f "$output_root/typescript/order/dist/index.js"
-test -f "$output_root/typescript/order/dist/index.d.ts"
 
 echo "Generated commerce example outputs in $output_root"

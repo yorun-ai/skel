@@ -1,4 +1,4 @@
-{{- if and $.HasWire (not $.JavaScript) }}
+{{- if $.HasWire }}
 import type { VrpcWireSchema } from '@yorun-ai/vrpc';
 {{ end -}}
 {{- range $factory := $.WireFactories }}
@@ -17,16 +17,16 @@ export const {{ $service.SpecName }} = {
     {{- range $method := $service.WireMethods }}
     {{ $method.Name }}: {
       {{- if $method.ArgumentsSchema }}
-      arguments: {{ $method.ArgumentsSchema }}{{ if not $.JavaScript }} satisfies VrpcWireSchema{{ end }},
+      arguments: {{ $method.ArgumentsSchema }} satisfies VrpcWireSchema,
       {{- end }}
       {{- if $method.ResultSchema }}
-      result: {{ $method.ResultSchema }}{{ if not $.JavaScript }} satisfies VrpcWireSchema{{ end }},
+      result: {{ $method.ResultSchema }} satisfies VrpcWireSchema,
       {{- end }}
     },
     {{- end }}
   },
   {{- end }}
-}{{ if not $.JavaScript }} as const{{ end }};
+} as const;
 {{ end -}}
 {{- if and (not $.Services) (not $.HasWire) }}
 export {};

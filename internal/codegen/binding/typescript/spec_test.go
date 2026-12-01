@@ -12,7 +12,7 @@ func TestBuildSpecTsPayloadRendersSparseWireForBinaryMethods(t *testing.T) {
 	chunk := &schema.Data{
 		Name: "Chunk",
 		Members: []*schema.DataMember{{
-			Name: "content",
+			Name: "contentURL",
 			Type: codegentest.BinaryType(),
 		}},
 	}
@@ -43,10 +43,10 @@ func TestBuildSpecTsPayloadRendersSparseWireForBinaryMethods(t *testing.T) {
 				{Name: "ping"},
 				{
 					Name: "upload",
-					Arguments: []*schema.Argument{{
-						Name: "content",
-						Type: codegentest.BinaryType(),
-					}},
+					Arguments: []*schema.Argument{
+						{Name: "itemID", Type: codegentest.StringType()},
+						{Name: "itemId", Type: codegentest.BinaryType()},
+					},
 				},
 				{
 					Name:       "download",
@@ -56,14 +56,21 @@ func TestBuildSpecTsPayloadRendersSparseWireForBinaryMethods(t *testing.T) {
 		}},
 	})
 
-	payload := newTestGen(pkg, ".").buildSpecPayload(false)
-	output := renderTemplate(t, specTsTemplate, payload)
+	gen := newTestGen(pkg, ".")
+	service := renderTemplate(t, serviceTsTemplate, gen.buildServiceTsPayload())
+	if !strings.Contains(service, "itemID: string;") || !strings.Contains(service, "itemId: Uint8Array;") {
+		t.Errorf("service parameters must preserve their declared names:\n%s", service)
+	}
+	output := renderTemplate(t, specTsTemplate, gen.buildSpecTsPayload())
 	for _, check := range []string{
 		"import type { VrpcWireSchema } from '@yorun-ai/vrpc';",
 		"createChunkWireSchema(): VrpcWireSchema",
 		"createFileResultWireSchema(): VrpcWireSchema",
 		"ping: 'ping'",
 		"upload: {\n      arguments:",
+		"itemID: { kind: 'value' }",
+		"itemId: { kind: 'binary' }",
+		"contentURL: { kind: 'binary' }",
 		"download: {\n      result:",
 		"kind: 'binary'",
 		"nullable: true",
@@ -113,7 +120,7 @@ func TestWireSchemaSupportsGenericAndRecursiveData(t *testing.T) {
 	builder := newWireSchemaBuilder()
 	builder.collectMethod(method)
 	builder.prepareFactoryNames()
-	factories := builder.renderFactories(": VrpcWireSchema")
+	factories := builder.renderFactories()
 	var rendered strings.Builder
 	for _, factory := range factories {
 		rendered.WriteString(factory.Code)
@@ -150,7 +157,7 @@ func TestWireSchemaPreservesNullableTypeParameter(t *testing.T) {
 	builder := newWireSchemaBuilder()
 	builder.collectMethod(method)
 	builder.prepareFactoryNames()
-	factories := builder.renderFactories(": VrpcWireSchema")
+	factories := builder.renderFactories()
 	if len(factories) != 1 {
 		t.Fatalf("factories: %+v", factories)
 	}

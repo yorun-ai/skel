@@ -22,8 +22,7 @@ type ApiFilter = internalapi.ApiFilter
 // GolangOption configures Go generation.
 type GolangOption = internalapi.GolangOption
 
-// TypeScriptOption configures TypeScript generation. AsModule enables module output
-// and requires a Module or ModuleScope to name the package.
+// TypeScriptOption configures TypeScript generation.
 type TypeScriptOption = internalapi.TypeScriptOption
 
 // SkeletonOption configures Skel source generation.
@@ -41,14 +40,14 @@ func CompileGolang(input Input, option GolangOption) (CompileResult, error) {
 	return internalapi.CompileGolang(input, option)
 }
 
-// GenerateTypeScript generates TypeScript source or, with AsModule, a compiled
-// JavaScript package and its declarations. Stale generated files may be removed.
+// GenerateTypeScript generates TypeScript source from a parsed domain. Stale
+// files carrying the skelc generated marker may be removed.
 func GenerateTypeScript(domain *schema.Domain, option TypeScriptOption) error {
 	return internalapi.GenerateTypeScript(domain, option)
 }
 
-// CompileTypeScript parses input and generates the requested TypeScript client
-// output. Parsing completes before generated output is committed.
+// CompileTypeScript parses input and generates TypeScript source. Parsing
+// completes before generated output is committed.
 func CompileTypeScript(input Input, option TypeScriptOption) (CompileResult, error) {
 	return internalapi.CompileTypeScript(input, option)
 }

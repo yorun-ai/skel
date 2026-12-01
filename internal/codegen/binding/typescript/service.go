@@ -17,7 +17,6 @@ const serviceTsFilename = "service.ts"
 var serviceTsTemplate string
 
 type _ServiceTsPayload struct {
-	JavaScript          bool
 	TypeImports         []string
 	ExternalTypeImports []*_TypeImport
 	Services            []*_Service
@@ -140,6 +139,7 @@ func (r _Types) castServiceMethod(p *schema.Method) *_ServiceMethod {
 
 type _MethodArgument struct {
 	Name            string
+	SkelName        string
 	Description     string
 	Type            *_Type
 	DeprecatedLines []string
@@ -159,6 +159,7 @@ func (r _Types) castMethodArgument(p *schema.Argument) *_MethodArgument {
 	argType := r.castType(p.Type)
 	return &_MethodArgument{
 		Name:            p.Name,
+		SkelName:        p.Name,
 		Description:     tsTagDoc(binding.MergeDescriptionAndExample(p.Description, p.Example)),
 		Type:            argType,
 		DeprecatedLines: deprecatedTsDocLines(nil, p.Deprecated, p.DeprecatedReason),

@@ -32,7 +32,6 @@ producer boundary used by the `commerce.order` import. The script also
 generates that boundary as standalone public Skel to demonstrate the artifact
 that a separate domain repository would publish.
 
-Generated Go modules declare external Vine dependencies. The TypeScript
-packages export JavaScript and type declarations. The order declaration imports
-its user type from `@yorun-example/commerce-identity`, which the order package
-lists in `peerDependencies` at `*`. The application supplies its own vRPC client.
+Generated Go and TypeScript modules declare external Vine and vRPC
+dependencies. The script validates generation but does not download or compile
+those external dependencies.
