@@ -72,7 +72,7 @@ Generate a standalone module for the Go server:
 skelc gen go-module \
   --skel-in ./user.skel \
   --go-out ./generated/user-go \
-  --go-module example.com/generated/user
+  --go-module-path example.com/generated/user
 ```
 
 Generate types and a service client for a TypeScript application:
@@ -101,6 +101,15 @@ import { createUserApiService } from './generated/user-ts';
 const userService = createUserApiService(client);
 const user = await userService.getUser({ userId: 1001 });
 ```
+
+Use `gen ts-package` to package the same source for import by npm package name:
+
+```bash
+skelc gen ts-package --api --ts-package-name @example/user-api \
+  --skel-in ./user.skel --ts-out ./generated/user-api
+```
+
+The generated `package.json` exports `./index.ts` and declares peer dependencies. Set the complete package name with `--ts-package-name`, or derive it from the Skel domain. For `demo.user`, `--ts-package-scope @acme --ts-package-prefix sdk-` produces `@acme/sdk-demo-userapi`. Each flag can also be used on its own. Scope and package name components use lowercase letters, digits, dots, underscores and hyphens. The prefix uses the same characters and is prepended literally.
 
 Filter API client generation by fully qualified actor name with repeatable `--actor demo.user.ClientActor` flags; omitting the flag generates all API services. Go integrations set `ApiFilter: api.ApiFilter{Actors: []string{"demo.user.ClientActor"}}` on `GolangOption` or `TypeScriptOption` with `ApiOnly` enabled.
 
@@ -412,6 +421,7 @@ gen skel       generate public Skel contracts
 gen go         generate code inside an existing Go module
 gen go-module  generate a standalone Go module
 gen ts         generate TypeScript types and clients
+gen ts-package  generate a TypeScript source package with package.json
 version        show skelc and default Vine version information
 ```
 

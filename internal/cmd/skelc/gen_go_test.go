@@ -24,7 +24,7 @@ func TestRunSkelcCompilationFailurePreservesOutputs(t *testing.T) {
 			case "go":
 				args = append(args, "--go-out", out)
 			case "go-module":
-				args = append(args, "--go-out", out, "--go-module", "example.com/order", "--go-pub-out", pubOut, "--go-pub-module", "example.com/orderpub")
+				args = append(args, "--go-out", out, "--go-module-path", "example.com/order", "--go-pub-out", pubOut, "--go-pub-module-path", "example.com/orderpub")
 			case "ts":
 				args = append(args, "--api", "--ts-out", out)
 			case "skel":
@@ -193,9 +193,9 @@ pub data User {
 func TestRunSkelcGenGoRejectsModuleFlags(t *testing.T) {
 	dir, goOut := newGenFixture(t)
 
-	result := Run([]string{"gen", "go", "--go-module", "example.com/invalid", "--skel-in", dir, "--go-out", goOut})
+	result := Run([]string{"gen", "go", "--go-module-path", "example.com/invalid", "--skel-in", dir, "--go-out", goOut})
 
-	assertCommandErrorMessage(t, result, "flag provided but not defined: -go-module")
+	assertCommandErrorMessage(t, result, "flag provided but not defined: -go-module-path")
 }
 
 func TestRunSkelcGenGoModuleRejectsMissingModulePrefix(t *testing.T) {
@@ -203,7 +203,7 @@ func TestRunSkelcGenGoModuleRejectsMissingModulePrefix(t *testing.T) {
 
 	result := Run([]string{"gen", "go-module", "--skel-in", dir, "--go-out", goOut})
 
-	assertCommandErrorMessage(t, result, "missing flag go-module or go-module-prefix")
+	assertCommandErrorMessage(t, result, "missing flag go-module-path or go-module-prefix")
 }
 
 func TestRunSkelcGenGoModuleUsesFlagNameForSharedValidationError(t *testing.T) {
@@ -246,7 +246,7 @@ pub data LoanRecord {
 		"--go-out", goOut,
 		"--skel-import", "user=" + userDir,
 		"--go-import", "user=go.yorun.ai/app/vine/demo/userpub",
-		"--go-module", "go.yorun.ai/app/vine/demo/bookerpub",
+		"--go-module-path", "go.yorun.ai/app/vine/demo/bookerpub",
 	})
 
 	if result.ExitCode != ExitCodeSuccess {

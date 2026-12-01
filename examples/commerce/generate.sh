@@ -30,15 +30,14 @@ skelc="$build_dir/skelc"
 "$skelc" gen go-module \
   --skel-in "$identity_skel" \
   --go-out "$output_root/go/identity" \
-  --go-module example.com/yorun/commerce/identity \
+  --go-module-path example.com/yorun/commerce/identity \
   --go-pub-out "$identity_go_public" \
-  --go-pub-module example.com/yorun/commerce/identitypub
+  --go-pub-module-path example.com/yorun/commerce/identitypub
 
-"$skelc" gen ts --api \
+"$skelc" gen ts-package --api \
   --skel-in "$identity_skel" \
   --ts-out "$output_root/typescript/identity" \
-  --ts-as-module \
-  --ts-module @yorun-example/commerce-identity
+  --ts-package-name @yorun-example/commerce-identity
 
 "$skelc" check \
   --skel-in "$order_skel"
@@ -54,15 +53,14 @@ skelc="$build_dir/skelc"
   --skel-import "identity.user=$identity_skel" \
   --go-import identity.user=example.com/yorun/commerce/identitypub \
   --go-out "$output_root/go/order" \
-  --go-module example.com/yorun/commerce/order
+  --go-module-path example.com/yorun/commerce/order
 
-"$skelc" gen ts --api \
+"$skelc" gen ts-package --api \
   --skel-in "$order_skel" \
   --skel-import "identity.user=$identity_skel" \
   --ts-import identity.user=@yorun-example/commerce-identity \
   --ts-out "$output_root/typescript/order" \
-  --ts-as-module \
-  --ts-module @yorun-example/commerce-order
+  --ts-package-name @yorun-example/commerce-order
 
 test -f "$identity_public/domain.skel"
 test -f "$output_root/public/order/event.skel"

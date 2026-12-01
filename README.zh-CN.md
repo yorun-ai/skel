@@ -72,7 +72,7 @@ skelc format --skel-in ./user.skel
 skelc gen go-module \
   --skel-in ./user.skel \
   --go-out ./generated/user-go \
-  --go-module example.com/generated/user
+  --go-module-path example.com/generated/user
 ```
 
 为 TypeScript 应用生成类型和 service client：
@@ -101,6 +101,15 @@ import { createUserApiService } from './generated/user-ts';
 const userService = createUserApiService(client);
 const user = await userService.getUser({ userId: 1001 });
 ```
+
+使用 `gen ts-package` 将同一份源码生成为可按 npm 包名导入的包：
+
+```bash
+skelc gen ts-package --api --ts-package-name @example/user-api \
+  --skel-in ./user.skel --ts-out ./generated/user-api
+```
+
+生成的 `package.json` 导出 `./index.ts` 并声明 peer 依赖。用 `--ts-package-name` 指定完整包名，也可以按 Skel 领域名推导。对 `demo.user`，`--ts-package-scope @acme --ts-package-prefix sdk-` 生成 `@acme/sdk-demo-userapi`。这两个参数也可以单独使用。scope 去掉开头的 `@` 后，和包名、前缀一样只接受小写字母、数字、点、下划线和连字符。前缀按原样拼接。
 
 API 客户端生成可通过可重复的 `--actor demo.user.ClientActor` 按 actor 全称筛选服务；省略时生成全部 API 服务。Go 程序可在 `GolangOption` 或 `TypeScriptOption` 中设置 `ApiFilter: api.ApiFilter{Actors: []string{"demo.user.ClientActor"}}`，同时启用 `ApiOnly`。
 
@@ -373,6 +382,7 @@ gen skel       生成公开 Skel 契约
 gen go         在现有 Go module 中生成代码
 gen go-module  生成独立 Go module
 gen ts         生成 TypeScript 类型和 client
+gen ts-package  生成带 package.json 的 TypeScript 源码包
 version        显示 skelc 与默认 Vine 版本
 ```
 

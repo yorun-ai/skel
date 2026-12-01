@@ -11,33 +11,34 @@ import (
 )
 
 const (
-	commandGen         = "gen"
-	commandGenGo       = "go"
-	commandGenGoModule = "go-module"
-	commandGenSkel     = "skel"
-	commandGenTS       = "ts"
+	commandGen          = "gen"
+	commandGenGo        = "go"
+	commandGenGoModule  = "go-module"
+	commandGenSkel      = "skel"
+	commandGenTS        = "ts"
+	commandGenTSPackage = "ts-package"
 
-	flagGenPub            = "pub"
-	flagGenSkelIn         = "skel-in"
-	flagGenSkelOut        = "skel-out"
-	flagGenGoOut          = "go-out"
-	flagGenGoPubOut       = "go-pub-out"
-	flagGenTSOut          = "ts-out"
-	flagGenApi            = "api"
-	flagGenActor          = "actor"
-	flagGenPrune          = "prune"
-	flagGenName           = "name"
-	flagGenGoVrpcVersion  = "go-vrpc-version"
-	flagGenGoModulePrefix = "go-module-prefix"
-	flagGenGoModule       = "go-module"
-	flagGenGoPubModule    = "go-pub-module"
-	flagGenGoImport       = "go-import"
-	flagGenTSAsModule     = "ts-as-module"
-	flagGenTSModuleScope  = "ts-module-scope"
-	flagGenTSModule       = "ts-module"
-	flagGenTSImport       = "ts-import"
-	flagGenSkelImport     = "skel-import"
-	flagGenGoVineVersion  = "go-vine-version"
+	flagGenPub             = "pub"
+	flagGenSkelIn          = "skel-in"
+	flagGenSkelOut         = "skel-out"
+	flagGenGoOut           = "go-out"
+	flagGenGoPubOut        = "go-pub-out"
+	flagGenTSOut           = "ts-out"
+	flagGenApi             = "api"
+	flagGenActor           = "actor"
+	flagGenPrune           = "prune"
+	flagGenName            = "name"
+	flagGenGoVrpcVersion   = "go-vrpc-version"
+	flagGenGoModulePrefix  = "go-module-prefix"
+	flagGenGoModulePath    = "go-module-path"
+	flagGenGoPubModulePath = "go-pub-module-path"
+	flagGenGoImport        = "go-import"
+	flagGenTSPackagePrefix = "ts-package-prefix"
+	flagGenTSPackageScope  = "ts-package-scope"
+	flagGenTSPackageName   = "ts-package-name"
+	flagGenTSImport        = "ts-import"
+	flagGenSkelImport      = "skel-import"
+	flagGenGoVineVersion   = "go-vine-version"
 )
 
 func newGenCommand() *ucli.Command {
@@ -51,6 +52,7 @@ func newGenCommand() *ucli.Command {
 			newGenGoCommand(),
 			newGenGoModuleCommand(),
 			newGenTSCommand(),
+			newGenTSPackageCommand(),
 		},
 	}
 }
@@ -103,21 +105,36 @@ func newGenGoModuleCommand() *ucli.Command {
 
 func newGenTSCommand() *ucli.Command {
 	return &ucli.Command{
-		Name:  commandGenTS,
-		Usage: "generate TypeScript code from skel definitions",
-		Flags: newGenTSFlags(),
-		Action: func(_ context.Context, cmd *ucli.Command) error {
-			input, option, err := parseGenTSCommand(cmd)
-			if err != nil {
-				return commandFailure(output.ErrorCodeInvalidArgument, err)
-			}
-			result, err := skelapi.CompileTypeScript(input, option)
-			if err != nil {
-				return generationCommandFailure(err)
-			}
-			return writeGenerationResult(cmd, result)
-		},
+		Name:   commandGenTS,
+		Usage:  "generate TypeScript source from skel definitions",
+		Flags:  newGenTSFlags(),
+		Action: runGenTSCommand,
 	}
+}
+
+func newGenTSPackageCommand() *ucli.Command {
+	return &ucli.Command{
+		Name:  commandGenTSPackage,
+		Usage: "generate a TypeScript source package from skel definitions",
+		Flags: append(newGenTSFlags(),
+			&ucli.StringFlag{Name: flagGenTSPackageName, Usage: "npm package name"},
+			&ucli.StringFlag{Name: flagGenTSPackageScope, Usage: "npm scope for derived package names (e.g. @acme)"},
+			&ucli.StringFlag{Name: flagGenTSPackagePrefix, Usage: "literal package name prefix without @ or / (e.g. skeled-)"},
+		),
+		Action: runGenTSCommand,
+	}
+}
+
+func runGenTSCommand(_ context.Context, cmd *ucli.Command) error {
+	input, option, err := parseGenTSCommand(cmd)
+	if err != nil {
+		return commandFailure(output.ErrorCodeInvalidArgument, err)
+	}
+	result, err := skelapi.CompileTypeScript(input, option)
+	if err != nil {
+		return generationCommandFailure(err)
+	}
+	return writeGenerationResult(cmd, result)
 }
 
 func newGenSkelCommand() *ucli.Command {
@@ -210,9 +227,9 @@ func newGenGoModuleFlags() []ucli.Flag {
 		&ucli.StringFlag{Name: flagGenSkelIn, Usage: "skeleton input file or directory"},
 		&ucli.StringSliceFlag{Name: flagGenSkelImport, Usage: "skel dependency mapping in domain=path form; repeat for transitive imports"},
 		&ucli.StringFlag{Name: flagGenGoOut, Usage: "Go output directory"},
-		&ucli.StringFlag{Name: flagGenGoModule, Usage: "Go module path"},
+		&ucli.StringFlag{Name: flagGenGoModulePath, Usage: "Go module path"},
 		&ucli.StringFlag{Name: flagGenGoPubOut, Usage: "Go pub output directory"},
-		&ucli.StringFlag{Name: flagGenGoPubModule, Usage: "Go pub module path"},
+		&ucli.StringFlag{Name: flagGenGoPubModulePath, Usage: "Go pub module path"},
 		&ucli.StringSliceFlag{Name: flagGenGoImport, Usage: "Go import mapping in domain=package form"},
 		&ucli.StringFlag{Name: flagGenGoModulePrefix, Usage: "Go module path prefix"},
 		&ucli.StringFlag{Name: flagGenGoVineVersion, Usage: "Vine module version for generated Go modules"},
@@ -248,8 +265,8 @@ func parseGenGoModuleCommand(cmd *ucli.Command) (skelapi.Input, skelapi.GolangOp
 		AsModule:     true,
 		PubOut:       cmd.String(flagGenGoPubOut),
 		ModulePrefix: cmd.String(flagGenGoModulePrefix),
-		Module:       cmd.String(flagGenGoModule),
-		PubModule:    cmd.String(flagGenGoPubModule),
+		Module:       cmd.String(flagGenGoModulePath),
+		PubModule:    cmd.String(flagGenGoPubModulePath),
 		Imports:      goImports,
 		VineVersion:  strings.TrimSpace(cmd.String(flagGenGoVineVersion)),
 	}
@@ -295,16 +312,13 @@ func newGenTSFlags() []ucli.Flag {
 		&ucli.StringFlag{Name: flagGenSkelIn, Usage: "skeleton input file or directory"},
 		&ucli.StringFlag{Name: flagGenTSOut, Usage: "TypeScript output directory"},
 		&ucli.StringSliceFlag{Name: flagGenSkelImport, Usage: "skel dependency mapping in domain=path form; repeat for transitive imports"},
-		&ucli.BoolFlag{Name: flagGenTSAsModule, Usage: "generate TypeScript module package metadata"},
-		&ucli.StringFlag{Name: flagGenTSModuleScope, Usage: "TypeScript module package scope"},
-		&ucli.StringFlag{Name: flagGenTSModule, Usage: "TypeScript module package name"},
 		&ucli.StringSliceFlag{Name: flagGenTSImport, Usage: "TypeScript import mapping in domain=package form"},
 	}
 }
 
 func parseGenTSCommand(cmd *ucli.Command) (skelapi.Input, skelapi.TypeScriptOption, error) {
 	if cmd.Args().Len() != 0 {
-		return skelapi.Input{}, skelapi.TypeScriptOption{}, fmt.Errorf("unexpected args for %s %s", commandGen, commandGenTS)
+		return skelapi.Input{}, skelapi.TypeScriptOption{}, fmt.Errorf("unexpected args for %s %s", commandGen, cmd.Name)
 	}
 
 	skelImports, err := parseMappingFlags(cmd.StringSlice(flagGenSkelImport), flagGenSkelImport)
@@ -321,13 +335,16 @@ func parseGenTSCommand(cmd *ucli.Command) (skelapi.Input, skelapi.TypeScriptOpti
 		Strict:      cmd.Bool(flagStrict),
 	}
 	option := skelapi.TypeScriptOption{
-		ApiFilter:   skelapi.ApiFilter{Actors: cmd.StringSlice(flagGenActor), Prune: cmd.Bool(flagGenPrune), Types: cmd.StringSlice(flagGenName)},
-		ApiOnly:     cmd.Bool(flagGenApi),
-		Out:         cmd.String(flagGenTSOut),
-		AsModule:    cmd.Bool(flagGenTSAsModule),
-		ModuleScope: cmd.String(flagGenTSModuleScope),
-		Module:      cmd.String(flagGenTSModule),
-		Imports:     tsImports,
+		ApiFilter: skelapi.ApiFilter{Actors: cmd.StringSlice(flagGenActor), Prune: cmd.Bool(flagGenPrune), Types: cmd.StringSlice(flagGenName)},
+		ApiOnly:   cmd.Bool(flagGenApi),
+		Out:       cmd.String(flagGenTSOut),
+		Imports:   tsImports,
+	}
+	if cmd.Name == commandGenTSPackage {
+		option.AsModule = true
+		option.Module = cmd.String(flagGenTSPackageName)
+		option.PackageScope = cmd.String(flagGenTSPackageScope)
+		option.PackagePrefix = cmd.String(flagGenTSPackagePrefix)
 	}
 	return input, option, nil
 }

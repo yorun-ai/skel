@@ -30,7 +30,7 @@ func TestValidatePackageName(t *testing.T) {
 }
 
 func TestDependencyNamesAreValidated(t *testing.T) {
-	for _, name := range []string{"bad\"name", "@scope", "@scope/a/b"} {
+	for _, name := range []string{"bad\"name", "@scope", "@scope/a/b", "@o'brien/shared", "@scope/shared/"} {
 		if _, err := packageJSONDependencies(_ModuleOption{Imports: map[string]string{"sample": name + "@1.0.0"}}); err == nil {
 			t.Fatalf("accepted invalid dependency name %q", name)
 		}

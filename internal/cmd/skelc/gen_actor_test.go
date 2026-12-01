@@ -27,7 +27,7 @@ api service AdminApiService { for AdminActor auth required method ping {} }
 				args = append(args, "--go-out", out)
 			}
 			if target == "go-module" {
-				args = append(args, "--go-module", "example.com/userapi")
+				args = append(args, "--go-module-path", "example.com/userapi")
 			}
 			for _, names := range [][]string{{"demo.user.UserActor"}, {"demo.user.UserActor", "demo.user.AdminActor"}} {
 				selected := append([]string{}, args...)
@@ -77,7 +77,7 @@ api service OrderApiServiceV10 { for ClientActorV10 auth required method ping {}
 				args = append(args, "--go-out", out)
 			}
 			if target == "go-module" {
-				args = append(args, "--go-module", "example.com/userapi")
+				args = append(args, "--go-module-path", "example.com/userapi")
 			}
 			// Generate both versions first to catch stale V10 output as well.
 			assertGenerationResult(t, Run(args))
