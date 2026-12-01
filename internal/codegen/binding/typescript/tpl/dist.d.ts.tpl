@@ -7,12 +7,9 @@ export type {{.Public}}{{template "aliasParameters" .Parameters}} = {{.Name}}{{t
 export type { {{.Name}} as {{.Public}} };
 {{ end -}}
 {{ end }}
-{{ if or .Embedded .WireAliases -}}
-// These embedded types can be named in declarations emitted by consuming packages.
+{{ if .WireAliases -}}
+// Consumers can reference the types of the generated binary wire descriptors.
 export declare namespace $Skel {
-{{- if .Embedded }}
-{{.Embedded}}
-{{- end }}
 {{- range .WireAliases }}
   export type {{.Name}} = {{.Body}};
 {{- end }}

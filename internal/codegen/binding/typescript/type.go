@@ -10,10 +10,8 @@ import (
 
 type _Types struct {
 	bindings binding.TypeBindings
-	// Standalone declarations place names from every reachable domain in one module.
+	// Local declarations use private names to avoid shadowing built-in types.
 	dist bool
-	// Embedded declarations are exposed only under the type-only $Skel namespace.
-	distEmbedded map[string]bool
 }
 
 func (r _Types) declaredName(domain, name string) string {
@@ -23,12 +21,11 @@ func (r _Types) declaredName(domain, name string) string {
 	return name
 }
 
-func (r _Types) referencedName(domain, name string) string {
-	name = r.declaredName(domain, name)
-	if r.distEmbedded[name] {
-		return "$Skel." + name
+func (r _Types) referencedName(t *schema.Type, domain, name string) string {
+	if imported := r.bindings[t]; imported != nil && imported.Alias != "" {
+		return imported.Alias + "." + name
 	}
-	return name
+	return r.declaredName(domain, name)
 }
 
 func (r _Types) parameterName(p *schema.TypeParameter) string {
@@ -146,22 +143,14 @@ func (r _Types) castMapType(p *schema.Type) *_Type {
 }
 
 func (r _Types) castEnumType(p *schema.Type) *_Type {
-	importBinding := r.bindings[p]
-	enumName := r.referencedName(p.Enum.Domain, transEnumName(p.Enum))
-	if importBinding != nil && importBinding.Alias != "" {
-		enumName = fmt.Sprintf("%s.%s", importBinding.Alias, enumName)
-	}
+	enumName := r.referencedName(p, p.Enum.Domain, transEnumName(p.Enum))
 	return &_Type{
 		Plain: binding.ChooseString(p.Nullable, enumName+" | null", enumName),
 	}
 }
 
 func (r _Types) castDataType(p *schema.Type) *_Type {
-	importBinding := r.bindings[p]
-	dataName := r.referencedName(p.Data.Domain, transDataName(p.Data))
-	if importBinding != nil && importBinding.Alias != "" {
-		dataName = fmt.Sprintf("%s.%s", importBinding.Alias, dataName)
-	}
+	dataName := r.referencedName(p, p.Data.Domain, transDataName(p.Data))
 	if len(p.TypeArguments) > 0 {
 		typeArgNames := make([]string, 0, len(p.TypeArguments))
 		for _, typeArg := range p.TypeArguments {

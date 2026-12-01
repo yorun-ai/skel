@@ -3,12 +3,10 @@ package typescript
 import (
 	_ "embed"
 	"fmt"
-	"maps"
-	"slices"
+	"sort"
 	"strings"
 
 	"go.yorun.ai/skel/internal/codegen"
-	"go.yorun.ai/skel/internal/codegen/binding"
 	"go.yorun.ai/skel/internal/util/nameutil"
 	"go.yorun.ai/skel/schema"
 )
@@ -21,7 +19,6 @@ type _DistDeclarations struct {
 	Exports     []_DistTypeExport
 	Services    []*_Service
 	WireAliases []_DistWireAlias
-	Embedded    string
 }
 
 type _DistTypeExport struct {
@@ -35,23 +32,21 @@ type _DistTypeExport struct {
 type _DistWireAlias struct{ Name, Body string }
 
 func (g *_Gen) genDistDeclarations() {
-	types := _Types{dist: true, distEmbedded: make(map[string]bool)}
+	types := _Types{dist: true, bindings: g.bindings}
 	var result _DistDeclarations
 	result.Types.Private = true
+	result.Types.TypeImports = types.buildExternalTypeImports(codegen.ApiTypeRoots(g.apiView.Data, g.apiView.Services))
 	values := map[string]bool{}
 	for _, service := range g.apiView.Services {
 		names := buildServiceNames(service.Name)
 		values[names.FactoryName] = true
 		values[names.SpecName] = true
 	}
-	data := map[string]*schema.Data{}
-	enums := map[string]*schema.Enum{}
-	dataName := func(d *schema.Data) string { return types.declaredName(d.Domain, transDataName(d)) }
-	enumName := func(e *schema.Enum) string { return types.declaredName(e.Domain, transEnumName(e)) }
 	for _, d := range g.apiView.Data {
-		data[dataName(d)] = d
+		item := types.castData(d)
+		result.Types.Data = append(result.Types.Data, item)
 		name := transDataName(d)
-		export := _DistTypeExport{Name: dataName(d), Public: name, Merged: values[name]}
+		export := _DistTypeExport{Name: item.Name, Public: name, Merged: values[name]}
 		if export.Merged {
 			for _, p := range d.TypeParameters {
 				export.Parameters = append(export.Parameters, types.parameterName(p))
@@ -60,54 +55,14 @@ func (g *_Gen) genDistDeclarations() {
 		result.Exports = append(result.Exports, export)
 	}
 	for _, e := range g.apiView.Enums {
-		enums[enumName(e)] = e
-		name := transEnumName(e)
-		result.Exports = append(result.Exports, _DistTypeExport{Name: enumName(e), Public: name, Merged: values[name]})
+		item := castEnum(e)
+		name := item.Name
+		item.Name = types.declaredName(e.Domain, name)
+		result.Types.Enums = append(result.Types.Enums, item)
+		result.Exports = append(result.Exports, _DistTypeExport{Name: item.Name, Public: name, Merged: values[name]})
 	}
-	// The public view determines the exports. Follow its field and method
-	// types through imported declarations without exporting their domains.
-	public := map[string]bool{}
-	for _, entry := range result.Exports {
-		public[entry.Name] = true
-	}
-	roots := append(codegen.ApiTypeRoots(g.apiView.Data, nil), serviceTypeRoots(g.apiView.Services)...)
-	codegen.VisitTypeGraphs(roots, func(t *schema.Type) {
-		switch t.Kind {
-		case schema.TypeKindData:
-			name := dataName(t.Data)
-			data[name] = t.Data
-			types.distEmbedded[name] = !public[name]
-		case schema.TypeKindEnum:
-			name := enumName(t.Enum)
-			enums[name] = t.Enum
-			types.distEmbedded[name] = !public[name]
-		}
-	})
-	embedded := _DataTsPayload{InNamespace: true}
-	typeGroup := func(name string) *_DataTsPayload {
-		if types.distEmbedded[name] {
-			return &embedded
-		}
-		return &result.Types
-	}
-	for _, key := range slices.Sorted(maps.Keys(data)) {
-		group := typeGroup(key)
-		group.Data = append(group.Data, types.castData(data[key]))
-	}
-	for _, key := range slices.Sorted(maps.Keys(enums)) {
-		item := castEnum(enums[key])
-		item.Name = key
-		group := typeGroup(key)
-		group.Enums = append(group.Enums, item)
-	}
-	if len(embedded.Enums)+len(embedded.Data) > 0 {
-		body, err := binding.RenderTemplate(dataTsTemplate, &embedded)
-		if err != nil {
-			g.renderer.Fail(err)
-			return
-		}
-		result.Embedded = "  " + strings.ReplaceAll(strings.TrimSpace(body), "\n", "\n  ")
-	}
+	sort.Slice(result.Types.Data, func(i, j int) bool { return result.Types.Data[i].Name < result.Types.Data[j].Name })
+	sort.Slice(result.Types.Enums, func(i, j int) bool { return result.Types.Enums[i].Name < result.Types.Enums[j].Name })
 	result.Services = types.castServices(g.apiView.Services)
 	wire := newWireSchemaBuilder()
 	for i, service := range g.apiView.Services {
@@ -130,7 +85,12 @@ func (g *_Gen) genDistDeclarations() {
 		}
 	}
 	wire.prepareFactoryNames()
+	wireNames := _DistSymbols{}
 	for _, d := range wire.sortedData() {
+		if err := wireNames.add(d.Domain+"."+transDataName(d), "data "+d.Domain+"."+d.Name, d.Pos); err != nil {
+			g.renderer.Fail(err)
+			return
+		}
 		var fields, parameters []string
 		for _, m := range d.Members {
 			fields = append(fields, distWireField(m.Name, m.Type))

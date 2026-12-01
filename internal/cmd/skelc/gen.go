@@ -295,10 +295,10 @@ func newGenTSFlags() []ucli.Flag {
 		&ucli.StringFlag{Name: flagGenSkelIn, Usage: "skeleton input file or directory"},
 		&ucli.StringFlag{Name: flagGenTSOut, Usage: "TypeScript output directory"},
 		&ucli.StringSliceFlag{Name: flagGenSkelImport, Usage: "skel dependency mapping in domain=path form; repeat for transitive imports"},
-		&ucli.BoolFlag{Name: flagGenTSAsModule, Usage: "generate a self-contained JavaScript module and TypeScript declarations"},
+		&ucli.BoolFlag{Name: flagGenTSAsModule, Usage: "generate a JavaScript module and TypeScript declarations"},
 		&ucli.StringFlag{Name: flagGenTSModuleScope, Usage: "TypeScript module package scope"},
 		&ucli.StringFlag{Name: flagGenTSModule, Usage: "TypeScript module package name"},
-		&ucli.StringSliceFlag{Name: flagGenTSImport, Usage: "TypeScript source import mapping in domain=package form"},
+		&ucli.StringSliceFlag{Name: flagGenTSImport, Usage: "TypeScript package mapping in domain=package[@version] form"},
 	}
 }
 

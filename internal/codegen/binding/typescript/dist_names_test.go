@@ -57,7 +57,7 @@ api service DeskApiService { auth optional for AdminActor method getURL {} metho
 	if err != nil {
 		t.Fatal(err)
 	}
-	option := api.TypeScriptOption{ApiOnly: true, AsModule: true, Module: "@test/shop", Out: t.TempDir(), ApiFilter: api.ApiFilter{Actors: []string{"shop.BuyerActor"}}}
+	option := api.TypeScriptOption{ApiOnly: true, AsModule: true, Module: "@test/shop", ModuleScope: "@test", Out: t.TempDir(), ApiFilter: api.ApiFilter{Actors: []string{"shop.BuyerActor"}}}
 	if err := api.GenerateTypeScript(parsed.Domain, option); err != nil {
 		t.Fatalf("unselected service, distinct type/value namespaces and non-wire fields must be allowed: %v", err)
 	}

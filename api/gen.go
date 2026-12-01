@@ -41,7 +41,7 @@ func CompileGolang(input Input, option GolangOption) (CompileResult, error) {
 	return internalapi.CompileGolang(input, option)
 }
 
-// GenerateTypeScript generates TypeScript source or, with AsModule, a self-contained
+// GenerateTypeScript generates TypeScript source or, with AsModule, a compiled
 // JavaScript package and its declarations. Stale generated files may be removed.
 func GenerateTypeScript(domain *schema.Domain, option TypeScriptOption) error {
 	return internalapi.GenerateTypeScript(domain, option)

@@ -67,7 +67,7 @@ func TestRunSkelcGenTSUsesFlagNamesForSharedValidationErrors(t *testing.T) {
 	}
 }
 
-func TestRunSkelcGenTSModuleResolvesSkelImportsWithoutNpmMappings(t *testing.T) {
+func TestRunSkelcGenTSModuleRequiresUsedSkelAndNpmMappings(t *testing.T) {
 	root := t.TempDir()
 	source, dep := filepath.Join(root, "user.skel"), filepath.Join(root, "identity.skel")
 	writeCLIFile(t, source, "domain demo.user\nimport identity\npub data User { id: identity.Identifier }\n")
@@ -82,7 +82,28 @@ func TestRunSkelcGenTSModuleResolvesSkelImportsWithoutNpmMappings(t *testing.T) 
 	assertFileMissing(t, out)
 
 	args = append(args, "--skel-import", "identity="+dep)
-	assertGenerationResult(t, Run(args))
+	assertCommandErrorMessage(t, Run(args), `missing TypeScript import for domain identity; set Imports["identity"] or ModuleScope`)
+	assertFileMissing(t, out)
+
+	for _, test := range []struct {
+		name, want string
+		flags      []string
+	}{
+		{"explicit", `"@acme/identity": "workspace:*"`, []string{"--ts-import", "identity=@acme/identity@workspace:*"}},
+		{"scope", `"@acme/identityapi": "*"`, []string{"--ts-module-scope", "@acme"}},
+		{"explicit overrides scope", `"@other/identity": "^1.2.3"`, []string{"--ts-module-scope", "@acme", "--ts-import", "identity=@other/identity@^1.2.3"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			assertGenerationResult(t, Run(append(args, test.flags...)))
+			manifest, err := os.ReadFile(filepath.Join(out, "package.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(manifest), test.want) || strings.Contains(string(manifest), "@yorun-ai/vrpc") {
+				t.Fatalf("unexpected peers: %s", manifest)
+			}
+		})
+	}
 	for _, path := range []string{"package.json", "dist/index.js", "dist/index.d.ts"} {
 		if _, err := os.Stat(filepath.Join(out, path)); err != nil {
 			t.Fatal(err)

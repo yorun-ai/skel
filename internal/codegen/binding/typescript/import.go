@@ -10,7 +10,7 @@ import (
 	"go.yorun.ai/skel/schema"
 )
 
-func (g *_Gen) resolveExternalTypeImports() {
+func (g *_Gen) resolveExternalTypeImports(asModule bool) {
 	types := []*binding.ImportBinding{}
 	g.bindings = binding.TypeBindings{}
 	codegen.VisitTypes(codegen.ApiTypeRoots(g.apiView.Data, g.apiView.Services), func(type_ *schema.Type) {
@@ -27,6 +27,10 @@ func (g *_Gen) resolveExternalTypeImports() {
 		}
 	})
 	reserved := []string{"VrpcClient", "VrpcRequestOptions", "VrpcWireSchema", "await", "class", "const", "default", "enum", "export", "extends", "function", "import", "interface", "let", "new", "return", "super", "this", "typeof", "var", "void", "yield", "break", "case", "catch", "continue", "debugger", "delete", "do", "else", "false", "finally", "for", "if", "in", "instanceof", "null", "switch", "throw", "true", "try", "while", "with", "implements", "package", "private", "protected", "public", "static"}
+	if asModule {
+		// The declaration file uses these types in the same scope as peer imports.
+		reserved = append(reserved, "Array", "Promise", "Record", "Uint8Array", "Options", "Wire", "Result")
+	}
 	for _, data := range g.apiView.Data {
 		reserved = append(reserved, data.Name)
 	}
@@ -46,7 +50,7 @@ func (g *_Gen) tsImportPath(domainName string) string {
 	}
 	if path := g.tsImports[domainName]; path != "" {
 		var resolved string
-		resolved, g.err = importPath(path)
+		resolved, _, g.err = splitImport(path)
 		return resolved
 	}
 	if g.moduleScope != "" {
@@ -56,17 +60,17 @@ func (g *_Gen) tsImportPath(domainName string) string {
 	return ""
 }
 
-// importPath removes an optional version suffix from a source import specifier.
-func importPath(path string) (string, error) {
+// splitImport separates an npm package name from its optional peer version.
+func splitImport(path string) (string, string, error) {
 	if path == "" {
-		return "", fmt.Errorf("invalid TypeScript import %q: missing package", path)
+		return "", "", fmt.Errorf("invalid TypeScript import %q: missing package", path)
 	}
 	index := strings.LastIndex(path, "@")
 	if index <= 0 {
-		return path, nil
+		return path, "", nil
 	}
 	if index == len(path)-1 {
-		return "", fmt.Errorf("invalid TypeScript import %q: missing version", path)
+		return "", "", fmt.Errorf("invalid TypeScript import %q: missing version", path)
 	}
-	return path[:index], nil
+	return path[:index], path[index+1:], nil
 }

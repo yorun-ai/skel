@@ -28,34 +28,38 @@ func TestDistDeclarationsFollowSelectedTypesAcrossDomains(t *testing.T) {
 		{Name: "status", Type: codegentest.EnumType(status)},
 		{Name: "next", Type: codegentest.NullableType(codegentest.DataType(foreign, codegentest.TypeParamType(param)))},
 	}
+	// These references model the binding metadata supplied by the Skel compiler.
+	foreignType := func() *schema.Type {
+		t := codegentest.DataType(foreign, codegentest.BinaryType())
+		t.ExternalDomain, t.ExternalAlias, t.ExternalAliasExplicit = "core.model", "Record", true
+		return t
+	}
 	local := &schema.Data{Name: "Record", Domain: "sales", Members: []*schema.DataMember{
-		{Name: "records", Type: codegentest.MapType(codegentest.IntType(), codegentest.DataType(foreign, codegentest.BinaryType()))},
+		{Name: "records", Type: codegentest.MapType(codegentest.IntType(), foreignType())},
 	}}
 	service := &schema.Service{Name: "ListApiService", SkelName: "sales.ListApiService", Methods: []*schema.Method{
 		{Name: "fetch", Arguments: []*schema.Argument{{Name: "input", Type: codegentest.DataType(local)}}, ResultType: codegentest.DataType(local)},
 		{Name: "ping"},
-		{Name: "direct", ResultType: codegentest.DataType(foreign, codegentest.BinaryType())},
+		{Name: "direct", ResultType: foreignType()},
 	}}
 	view := &codegen.PublicView{Data: []*schema.Data{local}, Services: []*schema.Service{service}}
 	var content string
-	gen := &_Gen{apiView: view, renderer: binding.NewRendererWithSink("", func(path, body string) error {
+	gen := &_Gen{apiView: view, tsImports: map[string]string{"core.model": "@example/model@^1.0.0"}, renderer: binding.NewRendererWithSink("", func(path, body string) error {
 		if path != "dist/index.d.ts" {
 			t.Fatalf("unexpected output: %s", path)
 		}
 		content = body
 		return nil
 	})}
+	gen.resolveExternalTypeImports(true)
 	gen.genDistDeclarations()
 	if err := gen.renderer.Err(); err != nil {
 		t.Fatal(err)
 	}
 
 	for _, want := range []string{
-		"type $type$core$model$Record<$param$TItem>",
-		"$type$core$model$Record<$param$TItem> | null;",
-		"$type$core$model$Status =", "\"READY\"",
-		"export declare namespace $Skel {", "export type $type$core$model$Record<$param$TItem>",
-		"Record<number, $Skel.$type$core$model$Record<Uint8Array>>",
+		"import type * as coreModel from '@example/model';",
+		"Record<number, coreModel.Record<Uint8Array>>",
 		"export type { $type$sales$Record as Record };",
 		"readonly serviceName: 'sales.ListApiService';",
 		"readonly fetch: 'fetch';", "readonly ping: 'ping';",
@@ -65,15 +69,15 @@ func TestDistDeclarationsFollowSelectedTypesAcrossDomains(t *testing.T) {
 		"readonly next: $Skel.$wire$core$model$Record<$param$TItem> & { readonly nullable: true }",
 		"createListApiService<Options extends object>", "options?: Options): Promise<$type$sales$Record>;",
 		"ping(params: null, options?: Options): Promise<void>;",
-		"direct(params: null, options?: Options): Promise<$Skel.$type$core$model$Record<Uint8Array>>;",
+		"direct(params: null, options?: Options): Promise<coreModel.Record<Uint8Array>>;",
 		"readonly result: $Skel.$wire$core$model$Record<{ readonly kind: 'binary' }>;",
 	} {
 		if !strings.Contains(content, want) {
 			t.Errorf("missing %q in declarations:\n%s", want, content)
 		}
 	}
-	if strings.Contains(content, "export type { $type$core") || strings.Contains(content, "import ") {
-		t.Fatalf("external types must stay in the type-only namespace:\n%s", content)
+	if strings.Contains(content, "$type$core") || strings.Contains(content, "\"READY\"") {
+		t.Fatalf("the peer owns its data and enums:\n%s", content)
 	}
 }
 

@@ -2,6 +2,7 @@ package typescript
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -24,5 +25,16 @@ func TestGenerateModuleExportsCompiledEntry(t *testing.T) {
 	}
 	if !pkg.Private || pkg.Name != "@example/client" || pkg.Type != "module" || pkg.Exports["."] != (_PackageExport{Types: "./dist/index.d.ts", Default: "./dist/index.js"}) {
 		t.Fatalf("unexpected generated package metadata: %s", content)
+	}
+}
+
+func TestModulePeerVersions(t *testing.T) {
+	peers, err := modulePeerDependencies([]string{"bare", "@demo/user", "@demo/user@1.2.3", "@demo/prefs@workspace:*", "bare"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"bare": "*", "@demo/user": "1.2.3", "@demo/prefs": "workspace:*"}
+	if !maps.Equal(peers, want) {
+		t.Fatalf("peers %v, want %v", peers, want)
 	}
 }

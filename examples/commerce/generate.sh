@@ -59,6 +59,7 @@ skelc="$build_dir/skelc"
 "$skelc" gen ts --api \
   --skel-in "$order_skel" \
   --skel-import "identity.user=$identity_skel" \
+  --ts-import identity.user=@yorun-example/commerce-identity \
   --ts-out "$output_root/typescript/order" \
   --ts-as-module \
   --ts-module @yorun-example/commerce-order

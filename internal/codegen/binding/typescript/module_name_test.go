@@ -33,7 +33,7 @@ func TestValidatePackageName(t *testing.T) {
 
 func TestDependencyNamesAreValidated(t *testing.T) {
 	for _, name := range []string{"bad\"name", "@scope", "@scope/a/b"} {
-		if err := validateModuleImports([]string{name + "@1.0.0"}); err == nil {
+		if _, err := modulePeerDependencies([]string{name + "@1.0.0"}); err == nil {
 			t.Fatalf("accepted invalid dependency name %q", name)
 		}
 	}

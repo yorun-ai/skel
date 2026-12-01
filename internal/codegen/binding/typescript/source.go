@@ -29,9 +29,7 @@ func newGen(input codegen.Input, outputDir string, option Option, sink binding.F
 	}
 	decls := input.Declarations()
 	g.apiView = &codegen.PublicView{Enums: decls.Enums, Data: decls.Data, Services: decls.Services}
-	if !option.AsModule {
-		g.resolveExternalTypeImports()
-	}
+	g.resolveExternalTypeImports(option.AsModule)
 	g.types = _Types{bindings: g.bindings}
 	return g
 }

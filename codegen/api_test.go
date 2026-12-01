@@ -232,7 +232,7 @@ func TestBuiltinGeneratorsUseSDKWithoutPublishing(t *testing.T) {
 			case "ts":
 				generator, err = api.NewTypeScriptGenerator(api.TypeScriptOption{Out: out, ApiOnly: true, Imports: map[string]string{"shared": "@example/shared"}})
 			case "ts-module":
-				generator, err = api.NewTypeScriptGenerator(api.TypeScriptOption{Out: out, ApiOnly: true, Module: "@example/demo", AsModule: true})
+				generator, err = api.NewTypeScriptGenerator(api.TypeScriptOption{Out: out, ApiOnly: true, Module: "@example/demo", AsModule: true, Imports: map[string]string{"shared": "@example/shared"}})
 			case "skel":
 				generator, err = api.NewSkeletonGenerator(api.SkeletonOption{Out: out, PubOnly: true})
 			}
