@@ -219,7 +219,7 @@ func TestBuiltinGeneratorsUseSDKWithoutPublishing(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	for _, target := range []string{"go", "ts", "skel", "split"} {
+	for _, target := range []string{"go", "ts", "ts-module", "skel", "split"} {
 		t.Run(target, func(t *testing.T) {
 			out := filepath.Join(root, target+"_output")
 			var generator codegen.Generator
@@ -231,6 +231,8 @@ func TestBuiltinGeneratorsUseSDKWithoutPublishing(t *testing.T) {
 				generator, err = api.NewGolangGenerator(api.GolangOption{Out: out, PubOut: filepath.Join(root, "pub"), CompilerVersion: "v0.0.0-dev", AsModule: true, Module: "example.com/demo", ModulePrefix: "example.com"})
 			case "ts":
 				generator, err = api.NewTypeScriptGenerator(api.TypeScriptOption{Out: out, ApiOnly: true, Imports: map[string]string{"shared": "@example/shared"}})
+			case "ts-module":
+				generator, err = api.NewTypeScriptGenerator(api.TypeScriptOption{Out: out, ApiOnly: true, Module: "@example/demo", AsModule: true})
 			case "skel":
 				generator, err = api.NewSkeletonGenerator(api.SkeletonOption{Out: out, PubOnly: true})
 			}

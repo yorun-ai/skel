@@ -32,6 +32,6 @@ producer boundary used by the `commerce.order` import. The script also
 generates that boundary as standalone public Skel to demonstrate the artifact
 that a separate domain repository would publish.
 
-Generated Go and TypeScript modules declare external Vine and vRPC
-dependencies. The script validates generation but does not download or compile
-those external dependencies.
+Generated Go modules declare external Vine dependencies. The TypeScript
+packages include their JavaScript entry and declarations, including the imported
+identity types referenced by the order API. The script validates these outputs.

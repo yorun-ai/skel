@@ -67,6 +67,30 @@ func TestRunSkelcGenTSUsesFlagNamesForSharedValidationErrors(t *testing.T) {
 	}
 }
 
+func TestRunSkelcGenTSModuleResolvesSkelImportsWithoutNpmMappings(t *testing.T) {
+	root := t.TempDir()
+	source, dep := filepath.Join(root, "user.skel"), filepath.Join(root, "identity.skel")
+	writeCLIFile(t, source, "domain demo.user\nimport identity\npub data User { id: identity.Identifier }\n")
+	writeCLIFile(t, dep, "domain identity\npub data Identifier { value: string }\n")
+
+	out := filepath.Join(root, "generated")
+	args := []string{"gen", "ts", "--api", "--ts-module", "@acme/user", "--ts-as-module", "--skel-in", source, "--ts-out", out}
+	result := Run(args)
+	if result.ExitCode != ExitCodeError || !strings.Contains(result.Stdout+result.Stderr, "identity") {
+		t.Fatalf("expected missing Skel import diagnostic, got %+v", result)
+	}
+	assertFileMissing(t, out)
+
+	args = append(args, "--skel-import", "identity="+dep)
+	assertGenerationResult(t, Run(args))
+	for _, path := range []string{"package.json", "dist/index.js", "dist/index.d.ts"} {
+		if _, err := os.Stat(filepath.Join(out, path)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertFileMissing(t, filepath.Join(out, "index.ts"))
+}
+
 func TestRunSkelcGenTSApi(t *testing.T) {
 	dir := t.TempDir()
 	tsOut := t.TempDir()
@@ -191,7 +215,13 @@ func TestRunSkelcGenTSEmptyPackageReplacesPreviousDeclarations(t *testing.T) {
 			}
 			writeCLIFile(t, input, "domain demo.empty\n\npub data Visible {\n value: string\n}\n")
 			assertGenerationResult(t, Run(args))
-			for _, name := range []string{"data.ts", "service.ts", "spec.ts"} {
+			entry := "index.ts"
+			visible := []string{"data.ts", "service.ts", "spec.ts"}
+			if asModule {
+				entry = "dist/index.d.ts"
+				visible = []string{"dist/index.js", entry}
+			}
+			for _, name := range visible {
 				if _, err := os.Stat(filepath.Join(out, name)); err != nil {
 					t.Fatal(err)
 				}
@@ -200,7 +230,7 @@ func TestRunSkelcGenTSEmptyPackageReplacesPreviousDeclarations(t *testing.T) {
 			// A domain can contain declarations but expose no TypeScript API.
 			writeCLIFile(t, input, "domain demo.empty\n\ndata Internal {\n value: string\n}\n")
 			assertGenerationResult(t, Run(args))
-			index, err := os.ReadFile(filepath.Join(out, "index.ts"))
+			index, err := os.ReadFile(filepath.Join(out, entry))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -228,14 +258,14 @@ func TestRunSkelcGenTSEmptyPackageReplacesPreviousDeclarations(t *testing.T) {
 				if err := json.Unmarshal(content, &pkg); err != nil {
 					t.Fatal(err)
 				}
-				if pkg.Name != "@acme/empty" || pkg.Exports["."].Types != "./index.ts" || pkg.Exports["."].Default != "./index.ts" {
+				if pkg.Name != "@acme/empty" || pkg.Exports["."].Types != "./dist/index.d.ts" || pkg.Exports["."].Default != "./dist/index.js" {
 					t.Fatalf("unexpected empty package metadata: %s", content)
 				}
 			} else {
 				assertFileMissing(t, filepath.Join(out, "package.json"))
 			}
 			assertGenerationResult(t, Run(args))
-			repeated, err := os.ReadFile(filepath.Join(out, "index.ts"))
+			repeated, err := os.ReadFile(filepath.Join(out, entry))
 			if err != nil || string(repeated) != string(index) {
 				t.Fatalf("empty output is not stable: %q, %v", repeated, err)
 			}

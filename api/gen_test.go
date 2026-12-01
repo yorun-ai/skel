@@ -487,14 +487,8 @@ task ExampleTask { trigger manually { input { token: b.Token } } }`, []string{"b
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, name := range []string{"b", "c", "unused"} {
-				want := false
-				for _, dep := range tc.api {
-					want = want || dep == name
-				}
-				if strings.Contains(string(manifest), `"@example/`+name+`"`) != want {
-					t.Fatalf("wrong TypeScript dependency %s: %s", name, manifest)
-				}
+			if strings.Contains(string(manifest), "peerDependencies") {
+				t.Fatalf("self-contained TypeScript package has external peers: %s", manifest)
 			}
 			if mappings["unused"] != "example.com/unused@v1.4.0" || len(mappings) != 3 {
 				t.Fatal("generation mutated caller's import mappings")

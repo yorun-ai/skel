@@ -56,7 +56,7 @@ func TestBuildSpecTsPayloadRendersSparseWireForBinaryMethods(t *testing.T) {
 		}},
 	})
 
-	payload := newTestGen(pkg, ".").buildSpecTsPayload()
+	payload := newTestGen(pkg, ".").buildSpecPayload(false)
 	output := renderTemplate(t, specTsTemplate, payload)
 	for _, check := range []string{
 		"import type { VrpcWireSchema } from '@yorun-ai/vrpc';",
@@ -113,7 +113,7 @@ func TestWireSchemaSupportsGenericAndRecursiveData(t *testing.T) {
 	builder := newWireSchemaBuilder()
 	builder.collectMethod(method)
 	builder.prepareFactoryNames()
-	factories := builder.renderFactories()
+	factories := builder.renderFactories(": VrpcWireSchema")
 	var rendered strings.Builder
 	for _, factory := range factories {
 		rendered.WriteString(factory.Code)
@@ -150,7 +150,7 @@ func TestWireSchemaPreservesNullableTypeParameter(t *testing.T) {
 	builder := newWireSchemaBuilder()
 	builder.collectMethod(method)
 	builder.prepareFactoryNames()
-	factories := builder.renderFactories()
+	factories := builder.renderFactories(": VrpcWireSchema")
 	if len(factories) != 1 {
 		t.Fatalf("factories: %+v", factories)
 	}
