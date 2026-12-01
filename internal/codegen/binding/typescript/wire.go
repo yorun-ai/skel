@@ -17,10 +17,11 @@ type _WireFactory struct {
 }
 
 type _WireSchemaBuilder struct {
-	data         map[*schema.Data]bool
-	factoryNames map[*schema.Data]string
-	types        []*schema.Type
-	err          error
+	data             map[*schema.Data]bool
+	factoryNames     map[*schema.Data]string
+	parameterAliases map[*schema.TypeParameter]string
+	types            []*schema.Type
+	err              error
 }
 
 func (b *_WireSchemaBuilder) fail(format string, args ...any) {

@@ -1,4 +1,5 @@
 {{- if $.Services }}
+{{- if not $.JavaScript }}
 import type {
   VrpcClient,
   VrpcRequestOptions,
@@ -19,11 +20,12 @@ import type {
 import type * as {{ $import.Alias }} from '{{ $import.Path }}';
 {{- end }}
 
+{{- end }}
 {{- range $serviceIndex, $service := $.Services }}
 {{- if gt $serviceIndex 0 }}
 
 {{- end }}
-{{- if $service.CommentLines }}
+{{- if and (not $.JavaScript) $service.CommentLines }}
 {{- if eq (len $service.CommentLines) 1 }}
 /** {{ index $service.CommentLines 0 }} */
 {{- else }}
@@ -34,13 +36,13 @@ import type * as {{ $import.Alias }} from '{{ $import.Path }}';
  */
 {{- end }}
 {{- end }}
-export function {{ $service.FactoryName }}(client: VrpcClient) {
+export function {{ $service.FactoryName }}(client{{ if not $.JavaScript }}: VrpcClient{{ end }}) {
   return {
   {{- range $methodIndex, $method := $service.Methods }}
     {{- if gt $methodIndex 0 }}
 
     {{- end }}
-    {{- if or $method.SummaryLines $method.ParamDocs $method.ReturnDoc }}
+    {{- if and (not $.JavaScript) (or $method.SummaryLines $method.ParamDocs $method.ReturnDoc) }}
     {{- if and (eq (len $method.SummaryLines) 1) (not $method.ParamDocs) (not $method.ReturnDoc) }}
     /** {{ index $method.SummaryLines 0 }} */
     {{- else }}
@@ -57,7 +59,7 @@ export function {{ $service.FactoryName }}(client: VrpcClient) {
      */
     {{- end }}
     {{- end }}
-    {{ $method.Name }}(
+    {{ $method.Name }}({{ if $.JavaScript }}params, options{{ else }}
       params: {{- if $method.HasParams }} {
       {{- range $argument := $method.Arguments }}
         {{- if $argument.DeprecatedLines }}
@@ -71,8 +73,8 @@ export function {{ $service.FactoryName }}(client: VrpcClient) {
       {{- end }}
       }{{- else }} null{{- end }},
       options?: VrpcRequestOptions,
-    ) {
-      return client.invoke<{{ $method.ReturnType }}>({
+    {{ end }}) {
+      return client.invoke{{ if not $.JavaScript }}<{{ $method.ReturnType }}>{{ end }}({
         serviceName: {{ $service.SpecName }}.serviceName,
         methodName: {{ $service.SpecName }}.methods.{{ $method.Name }},
         params,

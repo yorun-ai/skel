@@ -18,9 +18,20 @@ const dataTsFilename = "data.ts"
 var dataTsTemplate string
 
 type _DataTsPayload struct {
+	Private     bool
+	InNamespace bool
 	TypeImports []*_TypeImport
 	Enums       []*_Enum
 	Data        []*_Data
+}
+
+// CommentText escapes user text in the JSDoc of standalone declarations.
+// Source templates keep their original comment text.
+func (p *_DataTsPayload) CommentText(text string) string {
+	if p.Private || p.InNamespace {
+		return strings.ReplaceAll(text, "*/", "*&#47;")
+	}
+	return text
 }
 
 func (g *_Gen) genDataTs() {
@@ -83,7 +94,7 @@ type _Data struct {
 
 func (r _Types) castData(p *schema.Data) *_Data {
 	data := &_Data{
-		Name:         transDataName(p),
+		Name:         r.declaredName(p.Domain, transDataName(p)),
 		CommentLines: deprecatedTsDocLines(tsCommentLines(p.Description, ""), p.Deprecated, p.DeprecatedReason),
 		Members:      make([]*_DataMember, 0, len(p.Members)),
 	}
@@ -95,7 +106,7 @@ func (r _Types) castData(p *schema.Data) *_Data {
 	data.FullName = data.Name
 	if p.TypeParameters != nil {
 		tpNames := sliceutil.Map(p.TypeParameters, func(tp *schema.TypeParameter) string {
-			return tp.Name
+			return r.parameterName(tp)
 		})
 		data.FullName = fmt.Sprintf("%s<%s>", data.Name, strings.Join(tpNames, ", "))
 	}

@@ -8,7 +8,35 @@ import (
 	"go.yorun.ai/skel/schema"
 )
 
-type _Types struct{ bindings binding.TypeBindings }
+type _Types struct {
+	bindings binding.TypeBindings
+	// Standalone declarations place names from every reachable domain in one module.
+	dist bool
+	// Embedded declarations are exposed only under the type-only $Skel namespace.
+	distEmbedded map[string]bool
+}
+
+func (r _Types) declaredName(domain, name string) string {
+	if r.dist {
+		return "$type$" + strings.ReplaceAll(domain, ".", "$") + "$" + name
+	}
+	return name
+}
+
+func (r _Types) referencedName(domain, name string) string {
+	name = r.declaredName(domain, name)
+	if r.distEmbedded[name] {
+		return "$Skel." + name
+	}
+	return name
+}
+
+func (r _Types) parameterName(p *schema.TypeParameter) string {
+	if r.dist {
+		return "$param$" + p.Name
+	}
+	return p.Name
+}
 
 type _Type struct {
 	Plain string
@@ -119,7 +147,7 @@ func (r _Types) castMapType(p *schema.Type) *_Type {
 
 func (r _Types) castEnumType(p *schema.Type) *_Type {
 	importBinding := r.bindings[p]
-	enumName := transEnumName(p.Enum)
+	enumName := r.referencedName(p.Enum.Domain, transEnumName(p.Enum))
 	if importBinding != nil && importBinding.Alias != "" {
 		enumName = fmt.Sprintf("%s.%s", importBinding.Alias, enumName)
 	}
@@ -130,7 +158,7 @@ func (r _Types) castEnumType(p *schema.Type) *_Type {
 
 func (r _Types) castDataType(p *schema.Type) *_Type {
 	importBinding := r.bindings[p]
-	dataName := transDataName(p.Data)
+	dataName := r.referencedName(p.Data.Domain, transDataName(p.Data))
 	if importBinding != nil && importBinding.Alias != "" {
 		dataName = fmt.Sprintf("%s.%s", importBinding.Alias, dataName)
 	}
@@ -149,6 +177,6 @@ func (r _Types) castDataType(p *schema.Type) *_Type {
 
 func (r _Types) castTypeParameter(p *schema.Type) *_Type {
 	return &_Type{
-		Plain: binding.ChooseString(p.Nullable, p.TypeParameter.Name+" | null", p.TypeParameter.Name),
+		Plain: binding.ChooseString(p.Nullable, r.parameterName(p.TypeParameter)+" | null", r.parameterName(p.TypeParameter)),
 	}
 }

@@ -2,6 +2,7 @@ package typescript
 
 import (
 	"fmt"
+	"strings"
 
 	"go.yorun.ai/skel/internal/codegen"
 	"go.yorun.ai/skel/internal/codegen/binding"
@@ -48,17 +49,24 @@ func (g *_Gen) tsImportPath(domainName string) string {
 		resolved, g.err = importPath(path)
 		return resolved
 	}
-	if g.moduleScope == "" {
-		g.err = fmt.Errorf("missing TypeScript import for domain %s; pass --ts-import %s=PACKAGE or --ts-module-scope", domainName, domainName)
-		return ""
+	if g.moduleScope != "" {
+		return buildPackageName(g.moduleScope, domainName)
 	}
-	return buildPackageName(g.moduleScope, domainName)
+	g.err = fmt.Errorf("missing TypeScript import for domain %s; pass --ts-import %s=PACKAGE or --ts-module-scope", domainName, domainName)
+	return ""
 }
 
-func (g *_Gen) resolvedModuleImports() map[string]string {
-	imports := make(map[string]string, len(g.domain.Imports()))
-	for _, domain := range codegen.ExternalDomains(codegen.ApiTypeRoots(g.apiView.Data, g.apiView.Services)) {
-		imports[domain] = g.tsImportPath(domain)
+// importPath removes an optional version suffix from a source import specifier.
+func importPath(path string) (string, error) {
+	if path == "" {
+		return "", fmt.Errorf("invalid TypeScript import %q: missing package", path)
 	}
-	return imports
+	index := strings.LastIndex(path, "@")
+	if index <= 0 {
+		return path, nil
+	}
+	if index == len(path)-1 {
+		return "", fmt.Errorf("invalid TypeScript import %q: missing version", path)
+	}
+	return path[:index], nil
 }
