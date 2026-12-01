@@ -1,26 +1,24 @@
 package typescript
 
 import (
-	"strings"
-
 	"go.yorun.ai/skel/internal/codegen"
 	"go.yorun.ai/skel/internal/codegen/binding"
 	"go.yorun.ai/skel/schema"
 )
 
-const packageScope = "@yorun-ai/skeled"
+const defaultNamePrefix = "@yorun-ai/skeled-"
 
 type _Gen struct {
 	types    _Types
 	domain   *schema.Domain
 	bindings binding.TypeBindings
 
-	moduleScope string
-	pkgName     string
-	tsImports   map[string]string
-	outputDir   string
-	err         error
-	apiView     *codegen.PublicView
+	namePrefix string
+	pkgName    string
+	tsImports  map[string]string
+	outputDir  string
+	err        error
+	apiView    *codegen.PublicView
 
 	renderer *binding.Renderer
 }
@@ -54,19 +52,19 @@ func generateSource(domain codegen.Input, outputDir string, option Option, sink 
 func newGen(input codegen.Input, outputDir string, option Option, sink binding.FileSink) *_Gen {
 	domain := input.Schema()
 	g := &_Gen{
-		domain:      domain,
-		moduleScope: strings.TrimRight(option.ModuleScope, "/"),
-		pkgName:     strings.TrimRight(option.Module, "/"),
-		tsImports:   option.Imports,
-		outputDir:   outputDir,
-		renderer:    binding.NewRendererWithSink(outputDir, sink),
+		domain:     domain,
+		namePrefix: option.NamePrefix,
+		pkgName:    option.Module,
+		tsImports:  option.Imports,
+		outputDir:  outputDir,
+		renderer:   binding.NewRendererWithSink(outputDir, sink),
 	}
 	if g.pkgName == "" {
-		scope := g.moduleScope
-		if scope == "" {
-			scope = packageScope
+		prefix := g.namePrefix
+		if prefix == "" {
+			prefix = defaultNamePrefix
 		}
-		g.pkgName = buildPackageName(scope, g.domain.Name())
+		g.pkgName = buildPackageName(prefix, g.domain.Name())
 	}
 	decls := input.Declarations()
 	g.apiView = &codegen.PublicView{Enums: decls.Enums, Data: decls.Data, Services: decls.Services}

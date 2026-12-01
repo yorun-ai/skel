@@ -48,11 +48,11 @@ func (g *_Gen) tsImportPath(domainName string) string {
 		resolved, g.err = importPath(path)
 		return resolved
 	}
-	if g.moduleScope == "" {
-		g.err = fmt.Errorf("missing TypeScript import for domain %s; pass --ts-import %s=PACKAGE or --ts-module-scope", domainName, domainName)
+	if g.namePrefix == "" {
+		g.err = fmt.Errorf("missing TypeScript import for domain %s; pass --ts-import %s=PACKAGE, --ts-package-scope or --ts-package-prefix", domainName, domainName)
 		return ""
 	}
-	return buildPackageName(g.moduleScope, domainName)
+	return buildPackageName(g.namePrefix, domainName)
 }
 
 func (g *_Gen) resolvedModuleImports() map[string]string {

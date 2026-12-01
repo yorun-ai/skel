@@ -65,7 +65,7 @@ api service ReadApiService { for UserActor auth anonymous method read { output V
 			args = append(args, "--go-out", out)
 		}
 		if target == "go-module" {
-			args = append(args, "--go-module", "example.com/demoapi")
+			args = append(args, "--go-module-path", "example.com/demoapi")
 		}
 		assertGenerationResult(t, Run(args))
 		noAPI := append(append([]string{}, args[:2]...), args[3:]...)

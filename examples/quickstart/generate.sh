@@ -26,13 +26,12 @@ skelc="$build_dir/skelc"
 "$skelc" gen go-module \
   --skel-in "$script_dir/skel" \
   --go-out "$output_root/go" \
-  --go-module example.com/yorun/quickstart
+  --go-module-path example.com/yorun/quickstart
 
-"$skelc" gen ts --api \
+"$skelc" gen ts-package --api \
   --skel-in "$script_dir/skel" \
   --ts-out "$output_root/typescript" \
-  --ts-as-module \
-  --ts-module @yorun-example/quickstart
+  --ts-package-name @yorun-example/quickstart
 
 test -f "$output_root/skel/domain.skel"
 test -f "$output_root/skel/types.skel"

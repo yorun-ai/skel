@@ -26,7 +26,7 @@ func NormalizeOption(option Option) (ResolvedOption, error) {
 		return ResolvedOption{}, fmt.Errorf("api and pub are mutually exclusive")
 	}
 	if (option.ApiOnly || option.PubOnly) && (option.PubOut != "" || option.PubModule != "") {
-		return ResolvedOption{}, fmt.Errorf("api/pub mode cannot be combined with go-pub-out or go-pub-module")
+		return ResolvedOption{}, fmt.Errorf("api/pub mode cannot be combined with go-pub-out or go-pub-module-path")
 	}
 	if strings.TrimSpace(option.Out) == "" {
 		return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoOutput, optionvalidation.RuleRequired, "Go output is required")

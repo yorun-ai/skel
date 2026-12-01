@@ -35,7 +35,7 @@ func TestGenerationVersionErrorsAreInvalidArgumentsAndPreserveOutput(t *testing.
 			if err := os.WriteFile(sentinel, []byte(original), 0600); err != nil {
 				t.Fatal(err)
 			}
-			args := append([]string{"gen", "go-module", "--skel-in", source, "--go-out", out, "--go-module", "example.com/generated"}, flags...)
+			args := append([]string{"gen", "go-module", "--skel-in", source, "--go-out", out, "--go-module-path", "example.com/generated"}, flags...)
 			result := Run(args)
 			var failure output.Error
 			if err := json.Unmarshal([]byte(result.Stdout), &failure); err != nil {
@@ -73,7 +73,7 @@ func TestTypeScriptDependencyConflictIsInvalidArgumentAndPreservesOutput(t *test
 	if err := os.WriteFile(sentinel, []byte(original), 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := Run([]string{"gen", "ts", "--api", "--ts-as-module", "--ts-module", "@example/generated", "--ts-out", out, "--skel-in", filepath.Join(root, "main.skel"), "--skel-import", "first=" + filepath.Join(root, "first.skel"), "--skel-import", "second=" + filepath.Join(root, "second.skel"), "--ts-import", "first=@example/shared@1.0.0", "--ts-import", "second=@example/shared@2.0.0"})
+	result := Run([]string{"gen", "ts-package", "--api", "--ts-package-name", "@example/generated", "--ts-out", out, "--skel-in", filepath.Join(root, "main.skel"), "--skel-import", "first=" + filepath.Join(root, "first.skel"), "--skel-import", "second=" + filepath.Join(root, "second.skel"), "--ts-import", "first=@example/shared@1.0.0", "--ts-import", "second=@example/shared@2.0.0"})
 	var failure output.Error
 	if err := json.Unmarshal([]byte(result.Stdout), &failure); err != nil {
 		t.Fatal(err)
@@ -93,12 +93,20 @@ func TestInvalidModuleMetadataPreservesOutputs(t *testing.T) {
 		domain string
 		flags  []string
 	}{
-		{"go-module", "demo.test", []string{"gen", "go-module", "--go-out", "OUT", "--go-module", "invalid module"}},
-		{"go-pub-module", "demo.test", []string{"gen", "go-module", "--go-out", "OUT", "--go-module", "example.com/generated", "--go-pub-out", "PUB", "--go-pub-module", "bad pub module"}},
+		{"go-module", "demo.test", []string{"gen", "go-module", "--go-out", "OUT", "--go-module-path", "invalid module"}},
+		{"go-pub-module", "demo.test", []string{"gen", "go-module", "--go-out", "OUT", "--go-module-path", "example.com/generated", "--go-pub-out", "PUB", "--go-pub-module-path", "bad pub module"}},
 		{"go-prefix", "demo.test", []string{"gen", "go-module", "--go-out", "OUT", "--go-module-prefix", "invalid prefix"}},
 		{"go-derived-module", "demo.con", []string{"gen", "go-module", "--go-out", "OUT", "--go-module-prefix", "example.com/generated"}},
-		{"ts-name", "demo.test", []string{"gen", "ts", "--api", "--ts-as-module", "--ts-out", "OUT", "--ts-module", "@demo/bad\"name"}},
-		{"ts-scope", "demo.test", []string{"gen", "ts", "--api", "--ts-as-module", "--ts-out", "OUT", "--ts-module-scope", "@bad scope"}},
+		{"ts-name", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-name", "@demo/bad\"name"}},
+		{"ts-name-trailing-slash", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-name", "@acme/demo/"}},
+		{"ts-name-quoted-scope", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-name", "@o'brien/demo"}},
+		{"ts-scope", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-scope", "@bad scope"}},
+		{"ts-quoted-scope", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-scope", "@o'brien"}},
+		{"ts-peer-quoted-scope", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-name", "@acme/demo", "--ts-import", "shared=@o'brien/shared@workspace:*"}},
+		{"ts-source-quoted-scope", "demo.test", []string{"gen", "ts", "--api", "--ts-out", "OUT", "--ts-import", "shared=@o'brien/shared"}},
+		{"ts-scope-with-path", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-scope", "@acme/sdk"}},
+		{"ts-prefix-at", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-prefix", "sdk@x"}},
+		{"ts-prefix-slash", "demo.test", []string{"gen", "ts-package", "--api", "--ts-out", "OUT", "--ts-package-name", "explicit", "--ts-package-prefix", "sdk/x"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			root := t.TempDir()

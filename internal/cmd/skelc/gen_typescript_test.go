@@ -2,7 +2,6 @@ package skelc
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,22 +20,32 @@ func TestRunSkelcGenTS(t *testing.T) {
 	assertFileMissing(t, filepath.Join(tsOut, "package.json"))
 }
 
-func TestRunSkelcGenTSWithModule(t *testing.T) {
+func TestRunSkelcGenTSPackageNames(t *testing.T) {
 	dir := t.TempDir()
-	tsOut := t.TempDir()
 	writeCLIFile(t, dir+"/domain.skel", `domain demo.user`)
-
-	result := Run([]string{"gen", "ts", "--api", "--skel-in", dir, "--ts-out", tsOut, "--ts-as-module", "--ts-module", "@acme/skeled-user"})
-
-	if result.ExitCode != ExitCodeSuccess {
-		t.Fatalf("unexpected exit code: %d, stderr=%q", result.ExitCode, result.Stderr)
-	}
-	packageJSONContent, err := os.ReadFile(filepath.Join(tsOut, "package.json"))
-	if err != nil {
-		t.Fatalf("read generated package.json: %v", err)
-	}
-	if !strings.Contains(string(packageJSONContent), `"name": "@acme/skeled-user"`) {
-		t.Fatalf("expected generated package.json to use ts module: %s", string(packageJSONContent))
+	for _, test := range []struct {
+		flags []string
+		want  string
+	}{
+		{[]string{"--ts-package-scope", "@acme"}, "@acme/demo-userapi"},
+		{[]string{"--ts-package-prefix", "sdk"}, "sdkdemo-userapi"},
+		{[]string{"--ts-package-prefix", "sdk-"}, "sdk-demo-userapi"},
+		{[]string{"--ts-package-scope", "@acme", "--ts-package-prefix", "sdk-"}, "@acme/sdk-demo-userapi"},
+		{[]string{"--ts-package-scope", "@acme", "--ts-package-name", "@custom/user"}, "@custom/user"},
+	} {
+		t.Run(test.want, func(t *testing.T) {
+			out := t.TempDir()
+			args := append([]string{"gen", "ts-package", "--api", "--skel-in", dir, "--ts-out", out}, test.flags...)
+			assertGenerationResult(t, Run(args))
+			data, err := os.ReadFile(filepath.Join(out, "package.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var pkg struct{ Name string }
+			if err := json.Unmarshal(data, &pkg); err != nil || pkg.Name != test.want {
+				t.Fatalf("package name = %q, want %q, err = %v", pkg.Name, test.want, err)
+			}
+		})
 	}
 }
 
@@ -50,13 +59,13 @@ func TestRunSkelcGenTSUsesFlagNamesForSharedValidationErrors(t *testing.T) {
 	}{
 		{
 			name:     "missing module identity",
-			args:     []string{"gen", "ts", "--api", "--skel-in", dir, "--ts-out", t.TempDir(), "--ts-as-module"},
-			expected: "missing flag ts-module or ts-module-scope",
+			args:     []string{"gen", "ts-package", "--api", "--skel-in", dir, "--ts-out", t.TempDir()},
+			expected: "missing flag ts-package-name, ts-package-scope or ts-package-prefix",
 		},
 		{
 			name:     "module requires module output",
-			args:     []string{"gen", "ts", "--api", "--skel-in", dir, "--ts-out", t.TempDir(), "--ts-module", "@acme/user"},
-			expected: "flag ts-module requires ts-as-module",
+			args:     []string{"gen", "ts", "--api", "--skel-in", dir, "--ts-out", t.TempDir(), "--ts-package-name", "@acme/user"},
+			expected: "flag provided but not defined: -ts-package-name",
 		},
 	}
 	for _, test := range tests {
@@ -173,21 +182,29 @@ func TestRunSkelcGenTSRequiresApiAndRejectsPub(t *testing.T) {
 			}
 		})
 	}
-	help := Run([]string{"gen", "ts", "--help"})
-	if help.ExitCode != ExitCodeSuccess || !strings.Contains(help.Stdout, "--api") || strings.Contains(help.Stdout, "--pub") {
-		t.Fatalf("unexpected TS options: %s", help.Stdout)
+	for _, command := range []string{"ts", "ts-package"} {
+		help := Run([]string{"gen", command, "--help"})
+		if help.ExitCode != ExitCodeSuccess || !strings.Contains(help.Stdout, "--api") ||
+			strings.Contains(help.Stdout, "--pub") || strings.Contains(help.Stdout, "--ts-as-module") {
+			t.Fatalf("unexpected %s options: %s", command, help.Stdout)
+		}
+		for _, flag := range []string{"--ts-package-name ", "--ts-package-scope ", "--ts-package-prefix "} {
+			if strings.Contains(help.Stdout, flag) != (command == "ts-package") {
+				t.Fatalf("unexpected visibility for %s in %s help: %s", flag, command, help.Stdout)
+			}
+		}
 	}
 }
 
 func TestRunSkelcGenTSEmptyPackageReplacesPreviousDeclarations(t *testing.T) {
-	for _, asModule := range []bool{false, true} {
-		t.Run(fmt.Sprintf("module=%v", asModule), func(t *testing.T) {
+	for _, command := range []string{"ts", "ts-package"} {
+		t.Run(command, func(t *testing.T) {
 			dir := t.TempDir()
 			out := filepath.Join(t.TempDir(), "typescript")
 			input := filepath.Join(dir, "contracts.skel")
-			args := []string{"gen", "ts", "--api", "--skel-in", input, "--ts-out", out}
-			if asModule {
-				args = append(args, "--ts-as-module", "--ts-module", "@acme/empty")
+			args := []string{"gen", command, "--api", "--skel-in", input, "--ts-out", out}
+			if command == "ts-package" {
+				args = append(args, "--ts-package-name", "@acme/empty")
 			}
 			writeCLIFile(t, input, "domain demo.empty\n\npub data Visible {\n value: string\n}\n")
 			assertGenerationResult(t, Run(args))
@@ -213,7 +230,7 @@ func TestRunSkelcGenTSEmptyPackageReplacesPreviousDeclarations(t *testing.T) {
 			if content, err := os.ReadFile(filepath.Join(out, "notes.txt")); err != nil || string(content) != "user-owned\n" {
 				t.Fatalf("user file changed: %q, %v", content, err)
 			}
-			if asModule {
+			if command == "ts-package" {
 				content, err := os.ReadFile(filepath.Join(out, "package.json"))
 				if err != nil {
 					t.Fatal(err)

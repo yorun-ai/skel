@@ -26,6 +26,10 @@ type RequestOption struct {
 	Imports map[string]string
 	// ModuleScope derives npm package names for the current and imported domains.
 	ModuleScope string
+	// PackageScope is the npm scope for derived names, such as @acme.
+	PackageScope string
+	// PackagePrefix is prepended verbatim to the domain-derived name, after the scope.
+	PackagePrefix string
 }
 
 // NormalizeOption validates and normalizes generation options before source compilation.
@@ -43,42 +47,43 @@ func NormalizeOption(option RequestOption) (Option, error) {
 	if strings.TrimSpace(option.Out) == "" {
 		return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptOutput, optionvalidation.RuleRequired, "TypeScript output is required")
 	}
-	moduleScope := strings.TrimRight(strings.TrimSpace(option.ModuleScope), "/")
-	module := strings.TrimRight(strings.TrimSpace(option.Module), "/")
+	namePrefix, err := derivedNamePrefix(option)
+	if err != nil {
+		return Option{}, err
+	}
 	if option.AsModule {
-		if module == "" && moduleScope == "" {
-			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptModuleIdentity, optionvalidation.RuleRequired, "TypeScript module or module scope is required")
+		if option.Module == "" && namePrefix == "" {
+			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptModuleIdentity, optionvalidation.RuleRequired, "TypeScript package name, scope or prefix is required")
+		}
+		if option.Module != "" {
+			if err := validatePackageName(option.Module); err != nil {
+				return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptModule, optionvalidation.RuleInvalid, err.Error())
+			}
 		}
 	} else {
-		if module != "" {
+		if option.Module != "" {
 			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptModule, optionvalidation.RuleRequiresModule, "TypeScript module requires module generation")
 		}
-		if moduleScope != "" {
-			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptModuleScope, optionvalidation.RuleRequiresModule, "TypeScript module scope requires module generation")
+		if namePrefix != "" {
+			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptModuleScope, optionvalidation.RuleRequiresModule, "TypeScript package scope or prefix requires module generation")
 		}
 	}
 	out, err := binding.AbsolutePath(option.Out)
 	if err != nil {
 		return Option{}, err
 	}
-	imports, err := normalizeTypeScriptImportMap(option.Imports)
+	imports, err := normalizeTypeScriptImportMap(option.Imports, option.AsModule)
 	if err != nil {
 		return Option{}, err
 	}
-	for _, domain := range binding.SortedMapKeys(imports) {
-		path := imports[domain]
-		if err := validateVersionedImport(path, "TypeScript"); err != nil {
-			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid, err.Error())
-		}
-	}
 
 	return Option{
-		ApiFilter:   apiFilter,
-		AsModule:    option.AsModule,
-		Out:         out,
-		Module:      module,
-		Imports:     imports,
-		ModuleScope: moduleScope,
+		ApiFilter:  apiFilter,
+		AsModule:   option.AsModule,
+		Out:        out,
+		Module:     option.Module,
+		Imports:    imports,
+		NamePrefix: namePrefix,
 	}, nil
 }
 
@@ -94,15 +99,15 @@ func validateTypeScriptImports(domain *schema.Domain, option Option) error {
 		if !apiDomains[domainImport.Name] {
 			continue
 		}
-		if option.Imports[domainImport.Name] == "" && option.ModuleScope == "" {
+		if option.Imports[domainImport.Name] == "" && option.NamePrefix == "" {
 			return optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleRequired,
-				fmt.Sprintf("missing TypeScript import for domain %s; set Imports[%q] or ModuleScope", domainImport.Name, domainImport.Name))
+				fmt.Sprintf("missing TypeScript import for domain %s; set Imports[%q], PackageScope or PackagePrefix", domainImport.Name, domainImport.Name))
 		}
 	}
 	return nil
 }
 
-func normalizeTypeScriptImportMap(values map[string]string) (map[string]string, error) {
+func normalizeTypeScriptImportMap(values map[string]string, asModule bool) (map[string]string, error) {
 	if len(values) == 0 {
 		return nil, nil
 	}
@@ -112,7 +117,10 @@ func normalizeTypeScriptImportMap(values map[string]string) (map[string]string, 
 		if normalizedKey == "" {
 			return nil, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid, "TypeScript import domain is required")
 		}
-		value := strings.TrimRight(strings.TrimSpace(values[key]), "/")
+		value := values[key]
+		if !asModule {
+			value = strings.TrimRight(strings.TrimSpace(value), "/")
+		}
 		if value == "" {
 			return nil, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleRequired,
 				fmt.Sprintf("TypeScript import path for domain %s is required", normalizedKey))
@@ -121,24 +129,29 @@ func normalizeTypeScriptImportMap(values map[string]string) (map[string]string, 
 			return nil, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid,
 				fmt.Sprintf("duplicate TypeScript import domain %s", normalizedKey))
 		}
+		if err := validateImportSpecifier(value, asModule); err != nil {
+			return nil, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid, err.Error())
+		}
 		normalized[normalizedKey] = value
 	}
 	return normalized, nil
 }
 
-func validateVersionedImport(path, kind string) error {
-	index := strings.LastIndex(path, "@")
-	if index < 0 {
-		return nil
+func validateImportSpecifier(value string, asModule bool) error {
+	path, err := importPath(value)
+	if err != nil {
+		return err
 	}
-	if index == 0 && kind == "go" {
-		return fmt.Errorf("invalid %s import %q: missing module", kind, path)
+	if asModule {
+		return validatePackageName(path)
 	}
-	if index == 0 {
-		return nil
+	// Source imports may point to a file or a package subpath.
+	if strings.ContainsRune(path, '\'') {
+		return fmt.Errorf("invalid TypeScript import %q: single quotes are not supported", path)
 	}
-	if index == len(path)-1 {
-		return fmt.Errorf("invalid %s import %q: missing version", kind, path)
+	if scope, rest, ok := strings.Cut(path, "/"); ok && strings.HasPrefix(scope, "@") && len(scope) > 1 {
+		pkg, _, _ := strings.Cut(rest, "/")
+		return validatePackageName(scope + "/" + pkg)
 	}
 	return nil
 }

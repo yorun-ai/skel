@@ -5,10 +5,10 @@ import (
 )
 
 type Option struct {
-	ApiFilter   codegen.ApiFilter
-	AsModule    bool
-	Out         string
-	Module      string
-	Imports     map[string]string
-	ModuleScope string
+	ApiFilter  codegen.ApiFilter
+	AsModule   bool
+	Out        string
+	Module     string
+	Imports    map[string]string
+	NamePrefix string
 }
