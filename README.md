@@ -102,6 +102,8 @@ const userService = createUserApiService(client);
 const user = await userService.getUser({ userId: 1001 });
 ```
 
+Both source and module clients use the exact argument names declared in Skel. For an input named `itemID`, pass `{ itemID: value }`. When upgrading from v0.35.0, update callers that used `itemId` for that input. Binary wire schemas also use the declared field names.
+
 Add `--ts-as-module` to generate a distributable ES module with TypeScript declarations.
 
 ```bash

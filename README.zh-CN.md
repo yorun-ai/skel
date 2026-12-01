@@ -102,6 +102,8 @@ const userService = createUserApiService(client);
 const user = await userService.getUser({ userId: 1001 });
 ```
 
+源码和模块客户端都按 Skel 原名接收入参。契约声明 `itemID` 时，调用方传 `{ itemID: value }`。从 v0.35.0 升级时，原先为该入参传 `itemId` 的调用方需要同步改名。二进制 wire 描述也使用契约中的字段名。
+
 加上 `--ts-as-module` 可生成带 TypeScript 声明、可直接分发的 ES 模块。
 
 ```bash

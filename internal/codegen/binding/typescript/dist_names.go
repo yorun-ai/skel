@@ -75,12 +75,6 @@ func (g *_Gen) validateDistNames() error {
 			if err := methods.add(nameutil.ToLowerCamel(method.Name), methodName, method.Pos); err != nil {
 				return err
 			}
-			params := _DistSymbols{}
-			for _, arg := range method.Arguments {
-				if err := params.add(nameutil.ToLowerCamel(arg.Name), methodName+"."+arg.Name, arg.Pos); err != nil {
-					return err
-				}
-			}
 		}
 	}
 

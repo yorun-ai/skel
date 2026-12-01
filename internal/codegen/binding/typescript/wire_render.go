@@ -40,7 +40,7 @@ func (b *_WireSchemaBuilder) renderMethod(method *schema.Method) *_WireMethod {
 	if methodArgumentsContainBinary(method) {
 		members := make([]*schema.DataMember, 0, len(method.Arguments))
 		for _, argument := range method.Arguments {
-			members = append(members, &schema.DataMember{Name: nameutil.ToLowerCamel(argument.Name), Type: argument.Type})
+			members = append(members, &schema.DataMember{Name: argument.Name, Type: argument.Type})
 		}
 		wireMethod.ArgumentsSchema = b.renderObjectSchema(members, 3)
 	}
@@ -61,7 +61,7 @@ func (b *_WireSchemaBuilder) renderObjectSchema(members []*schema.DataMember, de
 		rendered.WriteString("\n")
 		for _, member := range members {
 			rendered.WriteString(indentWire(depth + 2))
-			rendered.WriteString(nameutil.ToLowerCamel(member.Name))
+			rendered.WriteString(member.Name)
 			rendered.WriteString(": ")
 			rendered.WriteString(b.renderType(member.Type, depth+2))
 			rendered.WriteString(",\n")

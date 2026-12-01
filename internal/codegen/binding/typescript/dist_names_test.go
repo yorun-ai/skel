@@ -15,7 +15,6 @@ func TestDistNameConflictsReportSourceDeclarations(t *testing.T) {
 		{"data and enum", "pub data OrderID {}\npub enum OrderId { ITEM }", "OrderId", "shop.OrderID", "shop.OrderId"},
 		{"services", "api service SKUApiService { auth optional for BuyerActor method a {} }\napi service SkuApiService { auth optional for BuyerActor method b {} }", "SkuApiServiceSpec", "shop.SKUApiService", "shop.SkuApiService"},
 		{"methods", service + "method getURL {} method getUrl {} }", "getUrl", ".getURL", ".getUrl"},
-		{"arguments", service + "method find { input { itemURL: string itemUrl: string } } }", "itemUrl", ".itemURL", ".itemUrl"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			source := "domain shop\npub actor BuyerActor {}\n" + test.declarations
@@ -47,7 +46,7 @@ pub actor BuyerActor {}
 pub actor AdminActor {}
 pub data SaleApiServiceSpec { customerURL: string customerUrl: string }
 pub data Payload { remote: other.Payload }
-api service SaleApiService { auth optional for BuyerActor method read { output Payload } }
+api service SaleApiService { auth optional for BuyerActor method read { input { itemURL: string itemUrl: string } output Payload } }
 api service DeskApiService { auth optional for AdminActor method getURL {} method getUrl {} }
 `
 	input := api.Input{SkelIn: "shop.skel", SkelImports: map[string]string{"other": "other.skel"}, Sources: map[string][]byte{
