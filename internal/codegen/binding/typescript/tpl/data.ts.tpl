@@ -76,6 +76,4 @@ import type * as {{ $import.Alias }} from '{{ $import.Path }}';
 {{- if or $.Enums $.Data }}
 
 {{- end }}
-{{ if not .InNamespace -}}
 export {};
-{{- end }}

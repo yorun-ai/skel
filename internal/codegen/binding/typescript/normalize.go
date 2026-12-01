@@ -16,16 +16,15 @@ type RequestOption struct {
 	ApiOnly bool
 	// ApiFilter selects API services/types and optionally prunes unused public types. Requires ApiOnly.
 	ApiFilter codegen.ApiFilter
-	// AsModule emits a self-contained JavaScript package and TypeScript declarations.
+	// AsModule emits a JavaScript package with TypeScript declarations.
 	AsModule bool
 	// Out is the output directory for generated TypeScript files.
 	Out string
 	// Module is the npm package name used when AsModule is true.
 	Module string
-	// Imports maps imported Skel domains to package specifiers in generated source.
-	// Module output embeds the referenced types.
+	// Imports maps imported Skel domains to npm package specifiers.
 	Imports map[string]string
-	// ModuleScope derives the npm package name when Module is absent.
+	// ModuleScope derives npm package names for the current and imported domains.
 	ModuleScope string
 }
 
@@ -67,7 +66,7 @@ func NormalizeOption(option RequestOption) (Option, error) {
 		return Option{}, err
 	}
 	for _, domain := range binding.SortedMapKeys(imports) {
-		if _, err := importPath(imports[domain]); err != nil {
+		if _, _, err := splitImport(imports[domain]); err != nil {
 			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid, err.Error())
 		}
 	}
@@ -83,9 +82,6 @@ func NormalizeOption(option RequestOption) (Option, error) {
 }
 
 func validateTypeScriptImports(domain *schema.Domain, option Option) error {
-	if option.AsModule {
-		return nil
-	}
 	apiDomains, err := codegen.ApiImportDomains(domain, option.ApiFilter)
 	if err != nil {
 		return err

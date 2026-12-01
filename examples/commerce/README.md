@@ -33,5 +33,6 @@ generates that boundary as standalone public Skel to demonstrate the artifact
 that a separate domain repository would publish.
 
 Generated Go modules declare external Vine dependencies. The TypeScript
-packages include their JavaScript entry and declarations, including the imported
-identity types referenced by the order API. The script validates these outputs.
+packages export JavaScript and type declarations. The order declaration imports
+its user type from `@yorun-example/commerce-identity`, which the order package
+lists in `peerDependencies` at `*`. The application supplies its own vRPC client.

@@ -19,7 +19,6 @@ var dataTsTemplate string
 
 type _DataTsPayload struct {
 	Private     bool
-	InNamespace bool
 	TypeImports []*_TypeImport
 	Enums       []*_Enum
 	Data        []*_Data
@@ -28,7 +27,7 @@ type _DataTsPayload struct {
 // CommentText escapes user text in the JSDoc of standalone declarations.
 // Source templates keep their original comment text.
 func (p *_DataTsPayload) CommentText(text string) string {
-	if p.Private || p.InNamespace {
+	if p.Private {
 		return strings.ReplaceAll(text, "*/", "*&#47;")
 	}
 	return text

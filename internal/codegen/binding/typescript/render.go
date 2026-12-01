@@ -1,4 +1,4 @@
-// Package typescript generates TypeScript source or a self-contained JavaScript
+// Package typescript generates TypeScript source or a JavaScript
 // package from a validated schema.
 package typescript
 

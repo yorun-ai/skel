@@ -111,7 +111,11 @@ skelc gen ts --api --ts-as-module \
   --ts-module @example/user-api --skel-in ./user.skel --ts-out ./generated/user-api
 ```
 
-skelc 直接写出 `package.json`、`dist/index.js` 和 `dist/index.d.ts`。应用从包中导入服务工厂，并传入自己的 vRPC 客户端。包中包含 API 用到的跨领域类型和 wire schema。每个导入的 Skel 领域仍通过 `--skel-import domain=PATH` 提供。使用 Go API 时，在 `api.TypeScriptOption` 中设置 `ApiOnly: true, AsModule: true`，同时指定 `Module` 或 `ModuleScope`。从 v0.35.0 及以前版本升级时，按包名导入 SDK。直接读取根目录 `.ts` 文件的调用方可省略 `--ts-as-module`，继续生成源码。
+skelc 直接写出 `package.json`、`dist/index.js` 和 `dist/index.d.ts`。应用从包中导入服务工厂，并传入自己的 vRPC 客户端。生成的模块不再自动声明 `@yorun-ai/vrpc` peer。
+
+通过 `--skel-import domain=PATH` 提供外部契约。API 引用其他领域的类型时，用 `--ts-import` 映射对应的 npm 包，或用 `--ts-module-scope` 推导包名。例如，`--ts-import 'identity.user=@example/identity@^2.0.0'` 会从 `@example/identity` 导入类型，并在 `peerDependencies` 中记录 `^2.0.0`。未指定版本时记录 `*`。如果 v0.36.0 的命令只提供了外部契约，升级时请补上 npm 包映射或 scope，并在消费项目安装该 peer。
+
+使用 Go API 时，在 `api.TypeScriptOption` 中设置 `ApiOnly: true, AsModule: true`，同时指定 `Module` 或 `ModuleScope`。从 v0.35.0 及以前版本升级时，按包名导入 SDK。直接读取根目录 `.ts` 文件的调用方可省略 `--ts-as-module`，继续生成源码。
 
 API 客户端生成可通过可重复的 `--actor demo.user.ClientActor` 按 actor 全称筛选服务；省略时生成全部 API 服务。Go 程序可在 `GolangOption` 或 `TypeScriptOption` 中设置 `ApiFilter: api.ApiFilter{Actors: []string{"demo.user.ClientActor"}}`，同时启用 `ApiOnly`。
 
@@ -189,7 +193,7 @@ TypeScript 生成必须传 `--api`，不接受 `--pub`。默认 API 输出包含
 
 ### 引用其他 domain
 
-在 `.skel` 中声明 `import` 后，生成命令通过可重复使用的 `--skel-import domain=PATH` 指定完整的传递依赖图。skelc 会分析全部依赖，但只为 `--skel-in` 指定的目标生成代码。生成 Go module 或 TypeScript 源码时，再使用对应的 `--go-import`、`--go-module-prefix` 或 `--ts-import` 映射目标语言的 package。`schema dep --api` 接受相同的 `--prune`、`--actor`、`--name` 和 `--skel-import` 选择参数，以 JSON 返回选中的本领域声明与外部类型依赖；查询和生成共用选择规则。`schema list --pub` 和 `schema list --api` 也接受依赖映射，列出对应生成视图中的声明。`schema get` 默认解析 imports，需提供全部必要依赖映射。使用 `schema get --shallow` 保留不透明的外部引用；该模式拒绝依赖映射。默认 `schema list` 仍为浅层查询。完整示例见 [CLI 参考](https://skel.yorun.ai/zh-CN/docs/cli)。
+在 `.skel` 中声明 `import` 后，生成命令通过可重复使用的 `--skel-import domain=PATH` 指定完整的传递依赖图。skelc 会分析全部依赖，但只为 `--skel-in` 指定的目标生成代码。Go 包用 `--go-import` 或 `--go-module-prefix` 映射直接依赖。TypeScript 客户端用 `--ts-import` 指定 npm 包，生成模块时也可以用 `--ts-module-scope` 推导包名。`schema dep --api` 接受相同的 `--prune`、`--actor`、`--name` 和 `--skel-import` 选择参数，以 JSON 返回选中的本领域声明与外部类型依赖；查询和生成共用选择规则。`schema list --pub` 和 `schema list --api` 也接受依赖映射，列出对应生成视图中的声明。`schema get` 默认解析 imports，需提供全部必要依赖映射。使用 `schema get --shallow` 保留不透明的外部引用；该模式拒绝依赖映射。默认 `schema list` 仍为浅层查询。完整示例见 [CLI 参考](https://skel.yorun.ai/zh-CN/docs/cli)。
 
 ### 查询、查看差异和格式化
 

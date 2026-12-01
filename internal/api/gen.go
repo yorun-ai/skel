@@ -73,7 +73,7 @@ func CompileGolang(input Input, option GolangOption) (CompileResult, error) {
 	return CompileResult{Diagnostics: parsed.Diagnostics}, nil
 }
 
-// GenerateTypeScript generates TypeScript source or, with AsModule, a self-contained
+// GenerateTypeScript generates TypeScript source or, with AsModule, a compiled
 // JavaScript package and its declarations. Stale generated files may be removed.
 func GenerateTypeScript(domain *schema.Domain, option TypeScriptOption) error {
 	if domain == nil {
