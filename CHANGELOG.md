@@ -6,57 +6,6 @@ The project follows [Semantic Versioning](https://semver.org/). The public versi
 
 ## [Unreleased]
 
-## [0.37.0] - 2026-12-01
-
-### Changed
-
-- TypeScript modules import external Skel types by npm package name in
-  `dist/index.d.ts`. The generated `package.json` lists the packages directly
-  referenced by the selected API in `peerDependencies`. Explicit version
-  ranges and `workspace:*` are preserved. An unversioned mapping uses `*`.
-  The SDK still generates its own binary wire schemas and takes the
-  application's vRPC client.
-
-### Upgrade Notes
-
-- If a v0.36.0 module used types from another domain, keep its
-  `--skel-import domain=PATH` and add an npm package mapping, for example
-  `--ts-import 'identity.user=@example/identity@workspace:*'`. Alternatively,
-  use `--ts-module-scope` to derive package names. Explicit mappings take
-  precedence. Regenerate the SDK, install its peer packages in the consuming
-  project and update the lockfile.
-- For projects using TypeScript's `NodeNext` resolution, regenerate any
-  v0.35.0 source peers whose relative exports omit file extensions. The
-  generated `dist` packages support both `NodeNext` and `bundler` resolution.
-
-## [0.36.0] - 2026-12-01
-
-### Changed
-
-- `skelc gen ts --api --ts-as-module` now writes a ready-to-import ES module
-  with `package.json`, `dist/index.js` and `dist/index.d.ts`. The package
-  includes the cross-domain types and wire schemas used by the selected API.
-  Applications supply their own vRPC client to the generated service factory.
-- TypeScript source and module clients now use the argument names declared in
-  Skel for method signatures and requests. Binary wire schemas also preserve
-  the declared field names.
-- Update the Go dependencies `golang.org/x/mod` to v0.43.0 and
-  `golang.org/x/sys` to v0.50.0.
-
-### Upgrade Notes
-
-- Regenerate TypeScript clients and update any call sites that used normalized
-  argument names. For example, a Skel argument declared as `itemID` now takes
-  `{ itemID: value }` where v0.35.0 expected `{ itemId: value }`.
-- Import generated modules by package name. If a consumer reads the root
-  `.ts` files directly, use `skelc gen ts --api` without `--ts-as-module`
-  to generate source. Include the generated `dist/` when checking an SDK
-  into version control.
-- Supply imported Skel contracts with `--skel-import domain=PATH`. Source
-  generation uses `--ts-import` to map cross-domain TypeScript imports.
-  Generated modules no longer declare vRPC or cross-domain npm peer
-  dependencies. Reinstall workspace dependencies and update the lockfile.
-
 ## [0.35.0] - 2026-11-11
 
 ### Added
@@ -1222,9 +1171,7 @@ Initial public release.
 - Public Skel contract extraction for cross-domain sharing
 - Binary-aware sparse vRPC wire-schema generation for TypeScript clients
 
-[Unreleased]: https://github.com/yorun-ai/skel/compare/v0.37.0...HEAD
-[0.37.0]: https://github.com/yorun-ai/skel/compare/v0.36.0...v0.37.0
-[0.36.0]: https://github.com/yorun-ai/skel/compare/v0.35.0...v0.36.0
+[Unreleased]: https://github.com/yorun-ai/skel/compare/v0.35.0...HEAD
 [0.35.0]: https://github.com/yorun-ai/skel/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/yorun-ai/skel/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/yorun-ai/skel/compare/v0.32.1...v0.33.0

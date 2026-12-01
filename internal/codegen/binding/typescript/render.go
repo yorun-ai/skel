@@ -1,5 +1,5 @@
-// Package typescript generates TypeScript source or a JavaScript
-// package from a validated schema.
+// Package typescript generates TypeScript source and module metadata from a
+// validated semantic schema. Rendering payloads and import state stay local.
 package typescript
 
 import (
@@ -7,41 +7,26 @@ import (
 	"go.yorun.ai/skel/internal/codegen/binding"
 )
 
-func render(input codegen.Input, option Option, sink binding.FileSink) error {
-	selected, err := input.Select(codegen.Selection{Surface: codegen.SurfaceAPI, API: option.ApiFilter})
+func render(validated codegen.Input, option Option, sink binding.FileSink) error {
+	result, err := generateSource(validated, option.Out, option, sink)
 	if err != nil {
 		return err
 	}
-	gen := newGen(selected, option.Out, option, sink)
-	if gen.err != nil {
-		return gen.err
-	}
 	if option.AsModule {
-		if err := gen.validateDistNames(); err != nil {
-			return err
+		imports := map[string]string{}
+		for domain := range result.ResolvedImports {
+			if path := option.Imports[domain]; path != "" {
+				imports[domain] = path
+			}
 		}
-		gen.genDistJavaScript()
-		gen.genDistDeclarations()
-	} else {
-		gen.generate()
+		option.Imports = imports
+		return generateModule(_ModuleOption{
+			Out:             option.Out,
+			Sink:            sink,
+			PackageName:     result.PackageName,
+			Imports:         option.Imports,
+			ResolvedImports: result.ResolvedImports,
+		})
 	}
-	if gen.err != nil {
-		return gen.err
-	}
-	if err := gen.renderer.Err(); err != nil || !option.AsModule {
-		return err
-	}
-	packageName := option.Module
-	if packageName == "" {
-		packageName = buildPackageName(option.ModuleScope, gen.domain.Name())
-	}
-	var imports []string
-	for _, domain := range codegen.ExternalDomains(codegen.ApiTypeRoots(gen.apiView.Data, gen.apiView.Services)) {
-		if spec := option.Imports[domain]; spec != "" {
-			imports = append(imports, spec)
-		} else if option.ModuleScope != "" {
-			imports = append(imports, buildPackageName(option.ModuleScope, domain))
-		}
-	}
-	return generateModule(gen.renderer, packageName, imports)
+	return nil
 }

@@ -8,29 +8,6 @@ import (
 	"go.yorun.ai/skel/schema"
 )
 
-func TestServiceSourcePreservesArgumentNames(t *testing.T) {
-	method := &schema.Method{
-		Name: "fetchURL",
-		Arguments: []*schema.Argument{
-			{Name: "itemID", Type: codegentest.StringType()},
-			{Name: "itemId", Type: codegentest.BinaryType()},
-		},
-	}
-	service := (_Types{}).castService(&schema.Service{Name: "OrdersApiService", Methods: []*schema.Method{method}})
-	source := renderTemplate(t, serviceTsTemplate, &_ServiceTsPayload{Services: []*_Service{service}})
-	for _, want := range []string{"fetchUrl(", "itemID: string;", "itemId: Uint8Array;"} {
-		if !strings.Contains(source, want) {
-			t.Fatalf("missing %q in service source:\n%s", want, source)
-		}
-	}
-	wire := newWireSchemaBuilder().renderMethod(method).ArgumentsSchema
-	for _, want := range []string{"itemID: { kind: 'value' }", "itemId: { kind: 'binary' }"} {
-		if !strings.Contains(wire, want) {
-			t.Fatalf("missing %q in wire schema:\n%s", want, wire)
-		}
-	}
-}
-
 func TestServiceTemplateRendersDeprecatedDocs(t *testing.T) {
 	service := (_Types{}).castService(&schema.Service{
 		Name:             "UserService",

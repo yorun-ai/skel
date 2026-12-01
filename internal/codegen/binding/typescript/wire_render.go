@@ -8,12 +8,12 @@ import (
 	"go.yorun.ai/skel/schema"
 )
 
-func (b *_WireSchemaBuilder) renderFactories(annotation string) []*_WireFactory {
+func (b *_WireSchemaBuilder) renderFactories() []*_WireFactory {
 	factories := make([]*_WireFactory, 0, len(b.data))
 	for _, dataType := range b.sortedData() {
 		parameters := make([]string, 0, len(dataType.TypeParameters))
 		for _, parameter := range dataType.TypeParameters {
-			parameters = append(parameters, b.wireTypeParameterName(parameter)+annotation)
+			parameters = append(parameters, wireTypeParameterName(parameter)+": VrpcWireSchema")
 		}
 
 		var signature string
@@ -24,10 +24,9 @@ func (b *_WireSchemaBuilder) renderFactories(annotation string) []*_WireFactory 
 		}
 
 		code := fmt.Sprintf(
-			"function %s%s%s {\n  return %s;\n}",
+			"function %s%s: VrpcWireSchema {\n  return %s;\n}",
 			b.factoryNames[dataType],
 			signature,
-			annotation,
 			b.renderObjectSchema(dataType.Members, 1),
 		)
 		factories = append(factories, &_WireFactory{Code: code})
@@ -91,7 +90,7 @@ func (b *_WireSchemaBuilder) renderType(type_ *schema.Type, depth int) string {
 	case schema.TypeKindEnum:
 		rendered = renderSimpleWireSchema("value", type_.Nullable)
 	case schema.TypeKindTypeParameter:
-		rendered = b.wireTypeParameterName(type_.TypeParameter)
+		rendered = wireTypeParameterName(type_.TypeParameter)
 		if type_.Nullable {
 			rendered = "{ ..." + rendered + ", nullable: true }"
 		}
@@ -167,10 +166,7 @@ func renderSimpleWireSchema(kind string, nullable bool) string {
 	return fmt.Sprintf("{ kind: '%s' }", kind)
 }
 
-func (b *_WireSchemaBuilder) wireTypeParameterName(parameter *schema.TypeParameter) string {
-	if alias := b.parameterAliases[parameter]; alias != "" {
-		return alias
-	}
+func wireTypeParameterName(parameter *schema.TypeParameter) string {
 	return nameutil.ToLowerCamel(parameter.Name) + "WireSchema"
 }
 
