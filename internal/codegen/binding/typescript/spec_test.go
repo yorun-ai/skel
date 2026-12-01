@@ -121,8 +121,8 @@ func TestWireSchemaSupportsGenericAndRecursiveData(t *testing.T) {
 	}
 	code := rendered.String()
 	for _, check := range []string{
-		"function createWrapperWireSchema(\n  TItemWireSchema: VrpcWireSchema,",
-		"value: TItemWireSchema",
+		"function createWrapperWireSchema(\n  tItemWireSchema: VrpcWireSchema,",
+		"value: tItemWireSchema",
 		"createWrapperWireSchema({ kind: 'binary' })",
 		"next: { ...createNodeWireSchema(), nullable: true }",
 	} {
@@ -155,7 +155,7 @@ func TestWireSchemaPreservesNullableTypeParameter(t *testing.T) {
 		t.Fatalf("factories: %+v", factories)
 	}
 	code := factories[0].Code
-	for _, check := range []string{"required: TValueWireSchema", "optional: { ...TValueWireSchema, nullable: true }", "value: { ...TValueWireSchema, nullable: true }"} {
+	for _, check := range []string{"required: tValueWireSchema", "optional: { ...tValueWireSchema, nullable: true }", "value: { ...tValueWireSchema, nullable: true }"} {
 		if !strings.Contains(code, check) {
 			t.Fatalf("missing %q in:\n%s", check, code)
 		}

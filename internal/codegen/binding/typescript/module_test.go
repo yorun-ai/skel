@@ -11,7 +11,7 @@ import (
 
 func TestGenerateModuleExportsCompiledEntry(t *testing.T) {
 	out := t.TempDir()
-	if err := generateModule(binding.NewRenderer(out), "@example/client"); err != nil {
+	if err := generateModule(binding.NewRenderer(out), "@example/client", nil); err != nil {
 		t.Fatal(err)
 	}
 	content, err := os.ReadFile(filepath.Join(out, packageJSONFilename))

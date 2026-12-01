@@ -138,3 +138,39 @@ func TestDistDeclarationsMergeServiceValueWithPublicType(t *testing.T) {
 		}
 	}
 }
+
+func TestDistEscapesCommentTerminatorsWhileSourcePreservesText(t *testing.T) {
+	const note = "Matches images/*/logo.png"
+	domain := buildSchemaDomainForTest(t, schema.DomainSpec{Name: "orders", Data: []*schema.Data{
+		{Name: "Asset", Pub: true, Description: note},
+	}, Services: []*schema.Service{
+		{Name: "AssetsApiService", SkelName: "orders.AssetsApiService", Api: true, AuthMode: schema.AuthModeRequired,
+			Audiences: []*schema.ActorAudience{{Actor: "ClientActor"}}, Description: note},
+	}})
+	for _, tc := range []struct {
+		module bool
+		files  []string
+		want   string
+	}{
+		{false, []string{"data.ts", "service.ts"}, note},
+		{true, []string{"dist/index.d.ts"}, "Matches images/*&#47;logo.png"},
+	} {
+		dir := t.TempDir()
+		option := Option{Out: dir, AsModule: tc.module}
+		if tc.module {
+			option.Module = "@demo/orders"
+		}
+		if err := Generate(domain, option); err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range tc.files {
+			content, err := os.ReadFile(filepath.Join(dir, file))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(content), tc.want) || tc.module && strings.Contains(string(content), note) {
+				t.Errorf("unexpected comment text in %s:\n%s", file, content)
+			}
+		}
+	}
+}

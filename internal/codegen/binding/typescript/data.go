@@ -25,6 +25,15 @@ type _DataTsPayload struct {
 	Data        []*_Data
 }
 
+// CommentText escapes user text in the JSDoc of standalone declarations.
+// Source templates keep their original comment text.
+func (p *_DataTsPayload) CommentText(text string) string {
+	if p.Private || p.InNamespace {
+		return strings.ReplaceAll(text, "*/", "*&#47;")
+	}
+	return text
+}
+
 func (g *_Gen) genDataTs() {
 	payload := g.buildDataTsPayload()
 	g.renderTs(dataTsFilename, dataTsTemplate, payload)

@@ -49,7 +49,10 @@ func (g *_Gen) tsImportPath(domainName string) string {
 		resolved, g.err = importPath(path)
 		return resolved
 	}
-	g.err = fmt.Errorf("missing TypeScript import for domain %s; pass --ts-import %s=PACKAGE", domainName, domainName)
+	if g.moduleScope != "" {
+		return buildPackageName(g.moduleScope, domainName)
+	}
+	g.err = fmt.Errorf("missing TypeScript import for domain %s; pass --ts-import %s=PACKAGE or --ts-module-scope", domainName, domainName)
 	return ""
 }
 

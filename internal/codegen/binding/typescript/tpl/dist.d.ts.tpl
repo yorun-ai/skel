@@ -55,7 +55,7 @@ export declare const {{.SpecName}}: {
 {{ if .CommentLines -}}
 /**
 {{- range .CommentLines }}
- * {{.}}
+ * {{$.Types.CommentText .}}
 {{- end }}
  */
 {{ end -}}
@@ -65,13 +65,13 @@ export declare function {{.FactoryName}}<Options extends object>(
   {{- range .Methods }}
   /**
     {{- range .SummaryLines }}
-   * {{.}}
+   * {{$.Types.CommentText .}}
     {{- end }}
     {{- range .ParamDocs }}
-   * @param {{.Name}} - {{.Description}}
+   * @param {{.Name}} - {{$.Types.CommentText .Description}}
     {{- end }}
     {{- if .ReturnDoc }}
-   * @returns {{.ReturnDoc.TypeName}} - {{.ReturnDoc.Description}}
+   * @returns {{.ReturnDoc.TypeName}} - {{$.Types.CommentText .ReturnDoc.Description}}
     {{- end }}
    */
   {{.Name}}(params: {{if .HasParams}}{
@@ -79,7 +79,7 @@ export declare function {{.FactoryName}}<Options extends object>(
     {{- if .DeprecatedLines }}
     /**
       {{- range .DeprecatedLines }}
-     * {{.}}
+     * {{$.Types.CommentText .}}
       {{- end }}
      */
     {{- end }}

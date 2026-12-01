@@ -10,11 +10,11 @@ import type * as {{ $import.Alias }} from '{{ $import.Path }}';
 {{- end }}
 {{- if $e.CommentLines }}
 {{- if eq (len $e.CommentLines) 1 }}
-/** {{ index $e.CommentLines 0 }} */
+/** {{ $.CommentText (index $e.CommentLines 0) }} */
 {{- else }}
 /**
 {{- range $line := $e.CommentLines }}
- * {{ $line }}
+ * {{ $.CommentText $line }}
 {{- end }}
  */
 {{- end }}
@@ -23,11 +23,11 @@ import type * as {{ $import.Alias }} from '{{ $import.Path }}';
 {{- range $item := $e.Items }}
   {{- if $item.CommentLines }}
   {{- if eq (len $item.CommentLines) 1 }}
-  /** {{ index $item.CommentLines 0 }} */
+  /** {{ $.CommentText (index $item.CommentLines 0) }} */
   {{- else }}
   /**
   {{- range $line := $item.CommentLines }}
-   * {{ $line }}
+   * {{ $.CommentText $line }}
   {{- end }}
    */
   {{- end }}
@@ -45,11 +45,11 @@ import type * as {{ $import.Alias }} from '{{ $import.Path }}';
 {{- end }}
 {{- if $s.CommentLines }}
 {{- if eq (len $s.CommentLines) 1 }}
-/** {{ index $s.CommentLines 0 }} */
+/** {{ $.CommentText (index $s.CommentLines 0) }} */
 {{- else }}
 /**
 {{- range $line := $s.CommentLines }}
- * {{ $line }}
+ * {{ $.CommentText $line }}
 {{- end }}
  */
 {{- end }}
@@ -60,11 +60,11 @@ import type * as {{ $import.Alias }} from '{{ $import.Path }}';
 {{ if not $.Private }}export {{ end }}type {{ $s.FullName }} = {{ "{" }}{{ range $sm := $s.Members }}
   {{- if $sm.CommentLines }}
   {{- if eq (len $sm.CommentLines) 1 }}
-  /** {{ index $sm.CommentLines 0 }} */
+  /** {{ $.CommentText (index $sm.CommentLines 0) }} */
   {{- else }}
   /**
   {{- range $line := $sm.CommentLines }}
-   * {{ $line }}
+   * {{ $.CommentText $line }}
   {{- end }}
    */
   {{- end }}

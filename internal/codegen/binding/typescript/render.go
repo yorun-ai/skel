@@ -35,5 +35,13 @@ func render(input codegen.Input, option Option, sink binding.FileSink) error {
 	if packageName == "" {
 		packageName = buildPackageName(option.ModuleScope, gen.domain.Name())
 	}
-	return generateModule(gen.renderer, packageName)
+	var imports []string
+	for _, domain := range codegen.ExternalDomains(codegen.ApiTypeRoots(gen.apiView.Data, gen.apiView.Services)) {
+		if spec := option.Imports[domain]; spec != "" {
+			imports = append(imports, spec)
+		} else if option.ModuleScope != "" {
+			imports = append(imports, buildPackageName(option.ModuleScope, domain))
+		}
+	}
+	return generateModule(gen.renderer, packageName, imports)
 }

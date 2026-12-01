@@ -77,15 +77,7 @@ export function {{ $service.FactoryName }}(client{{ if not $.JavaScript }}: Vrpc
       return client.invoke{{ if not $.JavaScript }}<{{ $method.ReturnType }}>{{ end }}({
         serviceName: {{ $service.SpecName }}.serviceName,
         methodName: {{ $service.SpecName }}.methods.{{ $method.Name }},
-        {{- if $method.RenameParams }}
-        params: {
-          {{- range $argument := $method.Arguments }}
-          {{ $argument.SkelName }}: params.{{ $argument.Name }},
-          {{- end }}
-        },
-        {{- else }}
         params,
-        {{- end }}
         {{- if $method.HasWire }}
         options: {
           ...options,

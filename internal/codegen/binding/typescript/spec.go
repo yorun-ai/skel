@@ -3,6 +3,8 @@ package typescript
 import (
 	_ "embed"
 	"strconv"
+
+	"go.yorun.ai/skel/schema"
 )
 
 const specTsFilename = "spec.ts"
@@ -39,6 +41,7 @@ func (g *_Gen) buildSpecPayload(javaScript bool) *_SpecTsPayload {
 		// helper for left.model.Payload can also match a local LeftModelPayload.
 		// Reserve '$' for private names and number ties in Skel-name order.
 		counts := make(map[string]int)
+		builder.parameterAliases = make(map[*schema.TypeParameter]string)
 		for _, data := range builder.sortedData() {
 			name := "$" + builder.factoryNames[data]
 			counts[name]++
@@ -46,6 +49,16 @@ func (g *_Gen) buildSpecPayload(javaScript bool) *_SpecTsPayload {
 				name += "$" + strconv.Itoa(n)
 			}
 			builder.factoryNames[data] = name
+			// Only a private ESM helper needs a fresh identifier when two
+			// generic parameters normalize to the same JavaScript name.
+			seen := make(map[string]bool)
+			for _, p := range data.TypeParameters {
+				local := builder.wireTypeParameterName(p)
+				if seen[local] {
+					builder.parameterAliases[p] = "$" + p.Name
+				}
+				seen[local] = true
+			}
 		}
 	}
 

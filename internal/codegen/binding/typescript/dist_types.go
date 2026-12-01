@@ -117,7 +117,7 @@ func (g *_Gen) genDistDeclarations() {
 			if methodArgumentsContainBinary(method) {
 				var fields []string
 				for _, arg := range method.Arguments {
-					fields = append(fields, distWireField(arg.Name, arg.Type))
+					fields = append(fields, distWireField(nameutil.ToLowerCamel(arg.Name), arg.Type))
 				}
 				entry.ArgumentsSchema = distWireObject(fields)
 			}
@@ -132,8 +132,18 @@ func (g *_Gen) genDistDeclarations() {
 	wire.prepareFactoryNames()
 	for _, d := range wire.sortedData() {
 		var fields, parameters []string
+		// When several contract fields have the same wire key, the JavaScript
+		// object exposes its last value. Declare that effective shape once.
+		fieldIndex := make(map[string]int, len(d.Members))
 		for _, m := range d.Members {
-			fields = append(fields, distWireField(m.Name, m.Type))
+			key := nameutil.ToLowerCamel(m.Name)
+			field := distWireField(key, m.Type)
+			if index, ok := fieldIndex[key]; ok {
+				fields[index] = field
+			} else {
+				fieldIndex[key] = len(fields)
+				fields = append(fields, field)
+			}
 		}
 		for _, p := range d.TypeParameters {
 			parameters = append(parameters, types.parameterName(p))

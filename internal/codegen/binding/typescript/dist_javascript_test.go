@@ -69,13 +69,14 @@ assert.equal(call.options.wire.result.fields().next.fields().next.fields().attac
 `)
 }
 
-func TestDistPreservesWireFieldAndTypeParameterSpellings(t *testing.T) {
+func TestDistPassesParamsThroughWithLegacyWireNames(t *testing.T) {
 	first := codegentest.TypeParam("TUserID")
 	second := codegentest.TypeParam("TUserId")
 	pair := &schema.Data{
 		Name: "Pair", Domain: "orders", SkelName: "orders.Pair", Kind: schema.DataKindData, Pub: true,
 		TypeParameters: []*schema.TypeParameter{first, second},
 		Members: []*schema.DataMember{
+			{Name: "fileID", Type: codegentest.TypeParamType(first)},
 			{Name: "imageURL", Type: codegentest.TypeParamType(first)},
 			{Name: "imageUrl", Type: codegentest.TypeParamType(second)},
 		},
@@ -101,7 +102,7 @@ func TestDistPreservesWireFieldAndTypeParameterSpellings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"itemId: $type$orders$Pair<string, Uint8Array>", "readonly itemID:", "readonly imageURL: $param$TUserID;", "readonly imageUrl: $param$TUserId;"} {
+	for _, want := range []string{"itemId: $type$orders$Pair<string, Uint8Array>", "readonly itemId:", "readonly fileId: $param$TUserID;", "readonly imageUrl: $param$TUserId;"} {
 		if !strings.Contains(string(declarations), want) {
 			t.Fatalf("missing %q in declarations:\n%s", want, declarations)
 		}
@@ -110,13 +111,15 @@ func TestDistPreservesWireFieldAndTypeParameterSpellings(t *testing.T) {
 import assert from 'node:assert/strict';
 import { createOrdersApiService } from './dist/index.js';
 const sdk = createOrdersApiService({ invoke: request => request });
-const row = { imageURL: "a", imageUrl: new Uint8Array([1]) };
-const request = sdk.save({ itemId: row });
-assert.deepEqual(request.params, { itemID: row });
+const row = { fileID: "id", imageURL: "a", imageUrl: new Uint8Array([1]) };
+const params = { itemId: row, extra: true };
+const request = sdk.save(params);
+assert.strictEqual(request.params, params);
+assert.deepEqual(Object.keys(request.params), ["itemId", "extra"]);
 const wire = request.options.wire;
-assert.deepEqual(Object.keys(wire.arguments.fields()), ["itemID"]);
-assert.deepEqual(wire.arguments.fields().itemID.fields(), { imageURL: { kind: "value" }, imageUrl: { kind: "binary" } });
-assert.deepEqual(wire.result.fields(), wire.arguments.fields().itemID.fields());
+assert.deepEqual(Object.keys(wire.arguments.fields()), ["itemId"]);
+assert.deepEqual(wire.arguments.fields().itemId.fields(), { fileId: { kind: "value" }, imageUrl: { kind: "binary" } });
+assert.deepEqual(wire.result.fields(), wire.arguments.fields().itemId.fields());
 `)
 }
 

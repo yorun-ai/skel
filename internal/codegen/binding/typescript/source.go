@@ -11,9 +11,10 @@ type _Gen struct {
 	domain   *schema.Domain
 	bindings binding.TypeBindings
 
-	tsImports map[string]string
-	err       error
-	apiView   *codegen.PublicView
+	moduleScope string
+	tsImports   map[string]string
+	err         error
+	apiView     *codegen.PublicView
 
 	renderer *binding.Renderer
 }
@@ -21,9 +22,10 @@ type _Gen struct {
 func newGen(input codegen.Input, outputDir string, option Option, sink binding.FileSink) *_Gen {
 	domain := input.Schema()
 	g := &_Gen{
-		domain:    domain,
-		tsImports: option.Imports,
-		renderer:  binding.NewRendererWithSink(outputDir, sink),
+		domain:      domain,
+		moduleScope: option.ModuleScope,
+		tsImports:   option.Imports,
+		renderer:    binding.NewRendererWithSink(outputDir, sink),
 	}
 	decls := input.Declarations()
 	g.apiView = &codegen.PublicView{Enums: decls.Enums, Data: decls.Data, Services: decls.Services}

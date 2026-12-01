@@ -97,9 +97,9 @@ func validateTypeScriptImports(domain *schema.Domain, option Option) error {
 		if !apiDomains[domainImport.Name] {
 			continue
 		}
-		if option.Imports[domainImport.Name] == "" {
+		if option.Imports[domainImport.Name] == "" && option.ModuleScope == "" {
 			return optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleRequired,
-				fmt.Sprintf("missing TypeScript import for domain %s; set Imports[%q]", domainImport.Name, domainImport.Name))
+				fmt.Sprintf("missing TypeScript import for domain %s; set Imports[%q] or ModuleScope", domainImport.Name, domainImport.Name))
 		}
 	}
 	return nil
