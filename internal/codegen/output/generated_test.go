@@ -7,7 +7,7 @@ import (
 )
 
 func TestMarkGeneratedFileUsesFormatCompatibleMarkers(t *testing.T) {
-	lineMarkedFiles := []string{"data.go", "service.ts", "domain.skel", "go.mod"}
+	lineMarkedFiles := []string{"data.go", "service.ts", "dist/index.js", "dist/index.d.ts", "domain.skel", "go.mod"}
 	for _, path := range lineMarkedFiles {
 		t.Run(path, func(t *testing.T) {
 			content, err := MarkGeneratedFile(path, "content\n")

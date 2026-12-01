@@ -24,7 +24,7 @@ func MarkGeneratedFile(path string, content string) (string, error) {
 	}
 
 	switch {
-	case path == "go.mod", filepath.Ext(path) == ".go", filepath.Ext(path) == ".ts", filepath.Ext(path) == ".skel":
+	case path == "go.mod", filepath.Ext(path) == ".go", filepath.Ext(path) == ".ts", filepath.Ext(path) == ".js", filepath.Ext(path) == ".skel":
 		return generatedLineMarker + "\n\n" + content, nil
 	case filepath.Ext(path) == ".json":
 		return markGeneratedJSON(content)

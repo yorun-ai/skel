@@ -16,15 +16,16 @@ type RequestOption struct {
 	ApiOnly bool
 	// ApiFilter selects API services/types and optionally prunes unused public types. Requires ApiOnly.
 	ApiFilter codegen.ApiFilter
-	// AsModule emits package metadata for a standalone npm package.
+	// AsModule emits a self-contained JavaScript package and TypeScript declarations.
 	AsModule bool
 	// Out is the output directory for generated TypeScript files.
 	Out string
 	// Module is the npm package name used when AsModule is true.
 	Module string
-	// Imports maps imported Skel domain names to npm package specifiers.
+	// Imports maps imported Skel domains to package specifiers in generated source.
+	// Module output embeds the referenced types.
 	Imports map[string]string
-	// ModuleScope derives npm package names for the current and imported domains.
+	// ModuleScope derives the npm package name when Module is absent.
 	ModuleScope string
 }
 
@@ -66,8 +67,7 @@ func NormalizeOption(option RequestOption) (Option, error) {
 		return Option{}, err
 	}
 	for _, domain := range binding.SortedMapKeys(imports) {
-		path := imports[domain]
-		if err := validateVersionedImport(path, "TypeScript"); err != nil {
+		if _, err := importPath(imports[domain]); err != nil {
 			return Option{}, optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleInvalid, err.Error())
 		}
 	}
@@ -83,6 +83,9 @@ func NormalizeOption(option RequestOption) (Option, error) {
 }
 
 func validateTypeScriptImports(domain *schema.Domain, option Option) error {
+	if option.AsModule {
+		return nil
+	}
 	apiDomains, err := codegen.ApiImportDomains(domain, option.ApiFilter)
 	if err != nil {
 		return err
@@ -94,9 +97,9 @@ func validateTypeScriptImports(domain *schema.Domain, option Option) error {
 		if !apiDomains[domainImport.Name] {
 			continue
 		}
-		if option.Imports[domainImport.Name] == "" && option.ModuleScope == "" {
+		if option.Imports[domainImport.Name] == "" {
 			return optionvalidation.NewValidationError(optionvalidation.FieldTypeScriptImport, optionvalidation.RuleRequired,
-				fmt.Sprintf("missing TypeScript import for domain %s; set Imports[%q] or ModuleScope", domainImport.Name, domainImport.Name))
+				fmt.Sprintf("missing TypeScript import for domain %s; set Imports[%q]", domainImport.Name, domainImport.Name))
 		}
 	}
 	return nil
@@ -124,21 +127,4 @@ func normalizeTypeScriptImportMap(values map[string]string) (map[string]string, 
 		normalized[normalizedKey] = value
 	}
 	return normalized, nil
-}
-
-func validateVersionedImport(path, kind string) error {
-	index := strings.LastIndex(path, "@")
-	if index < 0 {
-		return nil
-	}
-	if index == 0 && kind == "go" {
-		return fmt.Errorf("invalid %s import %q: missing module", kind, path)
-	}
-	if index == 0 {
-		return nil
-	}
-	if index == len(path)-1 {
-		return fmt.Errorf("invalid %s import %q: missing version", kind, path)
-	}
-	return nil
 }

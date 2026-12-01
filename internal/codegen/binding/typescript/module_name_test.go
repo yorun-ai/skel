@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"go.yorun.ai/skel/internal/codegen/binding"
 )
 
 func TestValidatePackageName(t *testing.T) {
@@ -19,20 +21,12 @@ func TestValidatePackageName(t *testing.T) {
 				t.Fatalf("accepted %q", name)
 			}
 			out := t.TempDir()
-			if err := generateModule(_ModuleOption{Out: out, PackageName: name}); err == nil {
+			if err := generateModule(binding.NewRenderer(out), name); err == nil {
 				t.Fatal("generated metadata for invalid package name")
 			}
 			if _, err := os.Stat(filepath.Join(out, "package.json")); !os.IsNotExist(err) {
 				t.Fatalf("wrote invalid metadata: %v", err)
 			}
 		})
-	}
-}
-
-func TestDependencyNamesAreValidated(t *testing.T) {
-	for _, name := range []string{"bad\"name", "@scope", "@scope/a/b"} {
-		if _, err := packageJSONDependencies(_ModuleOption{Imports: map[string]string{"sample": name + "@1.0.0"}}); err == nil {
-			t.Fatalf("accepted invalid dependency name %q", name)
-		}
 	}
 }

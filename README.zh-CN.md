@@ -102,6 +102,15 @@ const userService = createUserApiService(client);
 const user = await userService.getUser({ userId: 1001 });
 ```
 
+加上 `--ts-as-module` 可生成带 TypeScript 声明、可直接分发的 ES 模块。
+
+```bash
+skelc gen ts --api --ts-as-module \
+  --ts-module @example/user-api --skel-in ./user.skel --ts-out ./generated/user-api
+```
+
+skelc 直接写出 `package.json`、`dist/index.js` 和 `dist/index.d.ts`。应用从包中导入服务工厂，并传入自己的 vRPC 客户端。包中包含 API 用到的跨领域类型和 wire schema。每个导入的 Skel 领域仍通过 `--skel-import domain=PATH` 提供。使用 Go API 时，在 `api.TypeScriptOption` 中设置 `ApiOnly: true, AsModule: true`，同时指定 `Module` 或 `ModuleScope`。从 v0.35.0 及以前版本升级时，按包名导入 SDK。直接读取根目录 `.ts` 文件的调用方可省略 `--ts-as-module`，继续生成源码。
+
 API 客户端生成可通过可重复的 `--actor demo.user.ClientActor` 按 actor 全称筛选服务；省略时生成全部 API 服务。Go 程序可在 `GolangOption` 或 `TypeScriptOption` 中设置 `ApiFilter: api.ApiFilter{Actors: []string{"demo.user.ClientActor"}}`，同时启用 `ApiOnly`。
 
 生成命令支持共享输出目录。每个生成文件顶部附近都会包含
@@ -178,7 +187,7 @@ TypeScript 生成必须传 `--api`，不接受 `--pub`。默认 API 输出包含
 
 ### 引用其他 domain
 
-在 `.skel` 中声明 `import` 后，生成命令通过可重复使用的 `--skel-import domain=PATH` 指定完整的传递依赖图。skelc 会分析全部依赖，但只为 `--skel-in` 指定的目标生成代码。生成 Go module 或 TypeScript 时，再使用对应的 `--go-import`、`--go-module-prefix` 或 `--ts-import` 映射目标语言的 package。`schema dep --api` 接受相同的 `--prune`、`--actor`、`--name` 和 `--skel-import` 选择参数，以 JSON 返回选中的本领域声明与外部类型依赖；查询和生成共用选择规则。`schema list --pub` 和 `schema list --api` 也接受依赖映射，列出对应生成视图中的声明。`schema get` 默认解析 imports，需提供全部必要依赖映射。使用 `schema get --shallow` 保留不透明的外部引用；该模式拒绝依赖映射。默认 `schema list` 仍为浅层查询。完整示例见 [CLI 参考](https://skel.yorun.ai/zh-CN/docs/cli)。
+在 `.skel` 中声明 `import` 后，生成命令通过可重复使用的 `--skel-import domain=PATH` 指定完整的传递依赖图。skelc 会分析全部依赖，但只为 `--skel-in` 指定的目标生成代码。生成 Go module 或 TypeScript 源码时，再使用对应的 `--go-import`、`--go-module-prefix` 或 `--ts-import` 映射目标语言的 package。`schema dep --api` 接受相同的 `--prune`、`--actor`、`--name` 和 `--skel-import` 选择参数，以 JSON 返回选中的本领域声明与外部类型依赖；查询和生成共用选择规则。`schema list --pub` 和 `schema list --api` 也接受依赖映射，列出对应生成视图中的声明。`schema get` 默认解析 imports，需提供全部必要依赖映射。使用 `schema get --shallow` 保留不透明的外部引用；该模式拒绝依赖映射。默认 `schema list` 仍为浅层查询。完整示例见 [CLI 参考](https://skel.yorun.ai/zh-CN/docs/cli)。
 
 ### 查询、查看差异和格式化
 
@@ -357,7 +366,7 @@ Git HEAD 比较。基线与候选输入必须满足相同的语言规则，内�
 skelc 负责读取契约并生成代码，本身不是应用运行时：
 
 - 生成的 Go 代码使用原生 `uuid.UUID` 和 `go.yorun.ai/skel/types` 提供的其他扩展标量值；服务端使用 `go.yorun.ai/vine`，API 客户端使用 `go.yorun.ai/vrpc`
-- 生成的 TypeScript service client 使用 `@yorun-ai/vrpc`
+- TypeScript 源码客户端从 `@yorun-ai/vrpc` 导入类型，分发包自行声明所需的 vRPC 客户端接口
 - CBOR codec 等运行时能力由应用在创建 vRPC client 时配置，不会被 skelc 打包进生成代码
 
 升级 skelc 后，应重新生成代码，并在使用方运行类型检查和测试。Skel 语法、CLI 行为、诊断格式以及生成 API 都属于兼容性边界。

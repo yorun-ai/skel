@@ -102,6 +102,15 @@ const userService = createUserApiService(client);
 const user = await userService.getUser({ userId: 1001 });
 ```
 
+Add `--ts-as-module` to generate a distributable ES module with TypeScript declarations.
+
+```bash
+skelc gen ts --api --ts-as-module \
+  --ts-module @example/user-api --skel-in ./user.skel --ts-out ./generated/user-api
+```
+
+skelc writes `package.json`, `dist/index.js` and `dist/index.d.ts` directly. Applications import service factories from the package and supply their own vRPC client. The package includes the cross-domain types and wire schemas its API uses. Supply each imported Skel domain with `--skel-import domain=PATH`. In Go, set `ApiOnly: true, AsModule: true` on `api.TypeScriptOption` and provide `Module` or `ModuleScope`. When upgrading from v0.35.0 or earlier, import the package by name. Consumers that read a root `.ts` file directly can use source generation without `--ts-as-module`.
+
 Filter API client generation by fully qualified actor name with repeatable `--actor demo.user.ClientActor` flags; omitting the flag generates all API services. Go integrations set `ApiFilter: api.ApiFilter{Actors: []string{"demo.user.ClientActor"}}` on `GolangOption` or `TypeScriptOption` with `ApiOnly` enabled.
 
 Generation supports shared output directories. Every generated file carries a
@@ -181,7 +190,7 @@ TypeScript generation requires `--api` and rejects `--pub`. By default, API clie
 
 ### Reference Other Domains
 
-After declaring an `import` in `.skel`, generation commands use repeatable `--skel-import domain=PATH` options to provide the complete transitive dependency graph. skelc analyzes every dependency but generates code only for the `--skel-in` target. When generating a Go module or TypeScript, map the target's direct language-package dependencies with `--go-import`, `--go-module-prefix`, or `--ts-import`. `schema dep --api` accepts the same `--prune`, `--actor`, `--name` and `--skel-import` selection options and reports selected local declarations and external type dependencies as JSON. Query and generation share the same selection rules. `schema list --pub` and `schema list --api` also accept dependency mappings and list declarations from the corresponding generation view. `schema get` resolves imports by default and requires all necessary dependency mappings. Use `schema get --shallow` to preserve opaque external references; it rejects dependency mappings. Default `schema list` remains shallow. See the [CLI reference](https://skel.yorun.ai/docs/cli) for complete examples.
+After declaring an `import` in `.skel`, generation commands use repeatable `--skel-import domain=PATH` options to provide the complete transitive dependency graph. skelc analyzes every dependency but generates code only for the `--skel-in` target. When generating a Go module or TypeScript source, map the target's direct language-package dependencies with `--go-import`, `--go-module-prefix`, or `--ts-import`. `schema dep --api` accepts the same `--prune`, `--actor`, `--name` and `--skel-import` selection options and reports selected local declarations and external type dependencies as JSON. Query and generation share the same selection rules. `schema list --pub` and `schema list --api` also accept dependency mappings and list declarations from the corresponding generation view. `schema get` resolves imports by default and requires all necessary dependency mappings. Use `schema get --shallow` to preserve opaque external references; it rejects dependency mappings. Default `schema list` remains shallow. See the [CLI reference](https://skel.yorun.ai/docs/cli) for complete examples.
 
 ### Inspect, Diff, and Format
 
@@ -396,7 +405,7 @@ contract. Read APIs also have `Context` variants for cancellation.
 skelc reads contracts and generates code; it is not the application runtime:
 
 - Generated Go code uses native `uuid.UUID` and other extended scalar values from `go.yorun.ai/skel/types`; backend services use `go.yorun.ai/vine` and API clients use `go.yorun.ai/vrpc`
-- Generated TypeScript service clients use `@yorun-ai/vrpc`
+- TypeScript source clients import types from `@yorun-ai/vrpc`. Distribution packages declare the vRPC client interface they use.
 - Runtime capabilities such as a CBOR codec are configured by the application when it creates a vRPC client; skelc does not bundle them into generated code
 
 After upgrading skelc, regenerate the code and run type checks and tests in its consumers. Skel syntax, CLI behavior, diagnostic formats, and generated APIs are compatibility boundaries.

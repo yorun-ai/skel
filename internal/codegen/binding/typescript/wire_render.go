@@ -8,12 +8,12 @@ import (
 	"go.yorun.ai/skel/schema"
 )
 
-func (b *_WireSchemaBuilder) renderFactories() []*_WireFactory {
+func (b *_WireSchemaBuilder) renderFactories(annotation string) []*_WireFactory {
 	factories := make([]*_WireFactory, 0, len(b.data))
 	for _, dataType := range b.sortedData() {
 		parameters := make([]string, 0, len(dataType.TypeParameters))
 		for _, parameter := range dataType.TypeParameters {
-			parameters = append(parameters, wireTypeParameterName(parameter)+": VrpcWireSchema")
+			parameters = append(parameters, wireTypeParameterName(parameter)+annotation)
 		}
 
 		var signature string
@@ -24,9 +24,10 @@ func (b *_WireSchemaBuilder) renderFactories() []*_WireFactory {
 		}
 
 		code := fmt.Sprintf(
-			"function %s%s: VrpcWireSchema {\n  return %s;\n}",
+			"function %s%s%s {\n  return %s;\n}",
 			b.factoryNames[dataType],
 			signature,
+			annotation,
 			b.renderObjectSchema(dataType.Members, 1),
 		)
 		factories = append(factories, &_WireFactory{Code: code})
@@ -39,7 +40,7 @@ func (b *_WireSchemaBuilder) renderMethod(method *schema.Method) *_WireMethod {
 	if methodArgumentsContainBinary(method) {
 		members := make([]*schema.DataMember, 0, len(method.Arguments))
 		for _, argument := range method.Arguments {
-			members = append(members, &schema.DataMember{Name: nameutil.ToLowerCamel(argument.Name), Type: argument.Type})
+			members = append(members, &schema.DataMember{Name: argument.Name, Type: argument.Type})
 		}
 		wireMethod.ArgumentsSchema = b.renderObjectSchema(members, 3)
 	}
@@ -60,7 +61,7 @@ func (b *_WireSchemaBuilder) renderObjectSchema(members []*schema.DataMember, de
 		rendered.WriteString("\n")
 		for _, member := range members {
 			rendered.WriteString(indentWire(depth + 2))
-			rendered.WriteString(nameutil.ToLowerCamel(member.Name))
+			rendered.WriteString(member.Name)
 			rendered.WriteString(": ")
 			rendered.WriteString(b.renderType(member.Type, depth+2))
 			rendered.WriteString(",\n")
@@ -167,7 +168,7 @@ func renderSimpleWireSchema(kind string, nullable bool) string {
 }
 
 func wireTypeParameterName(parameter *schema.TypeParameter) string {
-	return nameutil.ToLowerCamel(parameter.Name) + "WireSchema"
+	return parameter.Name + "WireSchema"
 }
 
 func indentWire(depth int) string {

@@ -30,6 +30,14 @@ func TestCastDataRendersDeprecatedDocs(t *testing.T) {
 	}
 }
 
+func TestGeneratedDataDocsEscapeCommentTerminators(t *testing.T) {
+	data := (_Types{}).castData(&schema.Data{Name: "Asset", Description: "Matches images/*/logo.png"})
+	output := renderTemplate(t, dataTsTemplate, &_DataTsPayload{Data: []*_Data{data}})
+	if !strings.Contains(output, "/** Matches images/*&#47;logo.png. */") {
+		t.Fatalf("invalid TypeScript documentation comment:\n%s", output)
+	}
+}
+
 func TestBuildDataTsPayloadKeepsApiServiceDependencies(t *testing.T) {
 	userStatus := &schema.Enum{Name: "UserStatus", Items: []*schema.EnumItem{{Name: "ACTIVE"}}}
 	unusedStatus := &schema.Enum{Name: "UnusedStatus", Items: []*schema.EnumItem{{Name: "ACTIVE"}}}

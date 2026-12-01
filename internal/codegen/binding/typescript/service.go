@@ -17,6 +17,7 @@ const serviceTsFilename = "service.ts"
 var serviceTsTemplate string
 
 type _ServiceTsPayload struct {
+	JavaScript          bool
 	TypeImports         []string
 	ExternalTypeImports []*_TypeImport
 	Services            []*_Service
@@ -100,6 +101,7 @@ type _ServiceMethod struct {
 	ReturnDoc    *_MethodReturnDoc
 	Arguments    []*_MethodArgument
 	HasParams    bool
+	RenameParams bool
 	ResultType   *_Type
 	ReturnType   string
 	HasWire      bool
@@ -124,6 +126,9 @@ func (r _Types) castServiceMethod(p *schema.Method) *_ServiceMethod {
 	for _, argToken := range p.Arguments {
 		castedArg := r.castMethodArgument(argToken)
 		method.Arguments = append(method.Arguments, castedArg)
+		if castedArg.Name != castedArg.SkelName {
+			method.RenameParams = true
+		}
 	}
 	method.ParamDocs = append(method.ParamDocs, &_MethodParamDoc{
 		Name:        "params",
@@ -212,7 +217,7 @@ func (r _Types) buildServiceExternalTypeImports(services []*schema.Service) []*_
 }
 
 func tsDocLines(description string) []string {
-	return binding.SplitDocLines(description)
+	return binding.SplitDocLines(strings.ReplaceAll(description, "*/", "*&#47;"))
 }
 
 func tsCommentLines(description string, example string) []string {
