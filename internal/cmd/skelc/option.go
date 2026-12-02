@@ -23,6 +23,8 @@ var optionValidationMessages = map[_OptionValidationKey]string{
 	{optionvalidation.FieldApiPrune, optionvalidation.RuleRequired}:                   "flag prune requires at least one actor or name",
 	{optionvalidation.FieldApiActor, optionvalidation.RuleRequiresApi}:                "flag actor requires api",
 	{optionvalidation.FieldSkelInput, optionvalidation.RuleRequired}:                  "missing flag skel-in",
+	{optionvalidation.FieldGoPublicOutput, optionvalidation.RuleRequired}:             "missing flag go-pub-out",
+	{optionvalidation.FieldGoPublicModule, optionvalidation.RuleRequired}:             "missing flag go-pub-module-path or go-module-prefix",
 	{optionvalidation.FieldGoOutput, optionvalidation.RuleRequired}:                   "missing output flag",
 	{optionvalidation.FieldGoModuleIdentity, optionvalidation.RuleRequired}:           "missing flag go-module-path or go-module-prefix",
 	{optionvalidation.FieldGoPublicOutput, optionvalidation.RuleRequiresModule}:       "flag go-pub-out requires go-module output",

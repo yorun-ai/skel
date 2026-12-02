@@ -66,13 +66,15 @@ var {{ $service.ERClientCtorName }} = {{ $.PubPackageName }}.{{ $service.ERClien
 {{ end }}
 {{ if $.Events -}}
 {{ range $event := $.Events -}}
-{{ if $event.Ext }}
 type {{ $event.Name }} = {{ $.PubPackageName }}.{{ $event.Name }}
+{{ if $event.Ext }}
 type {{ $event.EmitterName }} = {{ $.PubPackageName }}.{{ $event.EmitterName }}
 var {{ $event.EmitterCtorName }} = {{ $.PubPackageName }}.{{ $event.EmitterCtorName }}
 {{ else }}
 type {{ $event.ListenerName }} = {{ $.PubPackageName }}.{{ $event.ListenerName }}
 type {{ $event.DefaultListenerName }} = {{ $.PubPackageName }}.{{ $event.DefaultListenerName }}
+type {{ $event.ERListenerName }} = {{ $.PubPackageName }}.{{ $event.ERListenerName }}
+type {{ $event.DefaultERListenerName }} = {{ $.PubPackageName }}.{{ $event.DefaultERListenerName }}
 {{ end }}
 {{ end -}}
 {{ end -}}

@@ -56,7 +56,7 @@ ext event StoredEvent { payload { value: Payload } }
 			outputDir := filepath.Join(root, "generated")
 			gen := newGen(Option{
 				Domain: parsed.Domain, View: mustView(t, view.ModeRegular, parsed.Domain), Mode: view.ModeRegular,
-				PackageName: "demo", PubImportPath: "example.com/demopub", Out: outputDir,
+				PackageName: "demo", PubImport: Import{Path: "example.com/demopub"}, Out: outputDir,
 			})
 			gen.genFacadeGo()
 			if err := gen.Renderer.Err(); err != nil {
@@ -109,12 +109,12 @@ func TestFacadeGoRendersActorAuthService(t *testing.T) {
 	})
 	outputDir := filepath.Join(t.TempDir(), "auth")
 	gen := newGen(Option{
-		Domain:        pkg,
-		View:          mustView(t, view.ModeRegular, pkg),
-		Mode:          view.ModeRegular,
-		PackageName:   "auth",
-		Out:           outputDir,
-		PubImportPath: "github.com/acme/skel/demo/authpub",
+		Domain:      pkg,
+		View:        mustView(t, view.ModeRegular, pkg),
+		Mode:        view.ModeRegular,
+		PackageName: "auth",
+		Out:         outputDir,
+		PubImport:   Import{Path: "github.com/acme/skel/demo/authpub"},
 	})
 
 	gen.genFacadeGo()
@@ -148,7 +148,7 @@ func TestFacadeGoImportsActorRegistration(t *testing.T) {
 	outputDir := t.TempDir()
 	gen := newGen(Option{
 		Domain: pkg, View: mustView(t, view.ModeRegular, pkg), Mode: view.ModeRegular,
-		PackageName: "demo", PubImportPath: "example.com/demopub", Out: outputDir,
+		PackageName: "demo", PubImport: Import{Path: "example.com/demopub"}, Out: outputDir,
 	})
 	gen.genFacadeGo()
 	content := readFacadeGoForTest(t, outputDir)

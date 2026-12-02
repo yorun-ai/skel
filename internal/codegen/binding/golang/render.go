@@ -10,6 +10,7 @@ import (
 	"go.yorun.ai/skel/internal/codegen/binding/golang/descriptor"
 	"go.yorun.ai/skel/internal/codegen/binding/golang/source"
 	"go.yorun.ai/skel/internal/codegen/binding/golang/view"
+	"go.yorun.ai/skel/internal/optionvalidation"
 	"go.yorun.ai/skel/schema"
 )
 
@@ -27,7 +28,7 @@ type _Gen struct {
 	vrpcVersion       string
 	modulePrefix      string
 	goImports         map[string]string
-	pubImportPath     string
+	pubImport         source.Import
 	extraDependencies []string
 	out               string
 	sink              binding.FileSink
@@ -35,74 +36,59 @@ type _Gen struct {
 
 func render(validated codegen.Input, resolved ResolvedOption, files *binding.FileCollector) error {
 	option := resolved.option
-	domain := validated.Schema()
-	if option.ApiOnly || option.PubOnly {
-		mode := view.ModePub
-		if option.ApiOnly {
-			mode = view.ModeApi
-		}
-		g, err := newGen(_GenOption{Input: validated, Sink: files.Sink(""), ApiFilter: option.ApiFilter, Mode: mode, Out: option.Out, AsModule: option.AsModule, Module: option.Module, ModulePrefix: option.ModulePrefix, Imports: option.Imports, VineVersion: option.VineVersion, VrpcVersion: option.VrpcVersion, CompilerVersion: option.CompilerVersion})
-		if err != nil {
-			return err
-		}
-		return g.gen(validated)
-	}
-	if option.PubOut == "" {
-		gen, err := newGen(_GenOption{
-			Input: validated, Sink: files.Sink(""),
-			CompilerVersion: option.CompilerVersion,
-			ModulePrefix:    option.ModulePrefix,
-			Module:          option.Module,
-			VineVersion:     option.VineVersion,
-			Imports:         option.Imports,
-			Mode:            view.ModeFull,
-			Out:             option.Out,
-			AsModule:        option.AsModule,
-		})
-		if err != nil {
-			return err
-		}
-		return gen.gen(validated)
-	}
-
-	pubModule := option.PubModule
-	if pubModule == "" {
-		pubModule = DefaultPubModuleName(option.ModulePrefix, option.Module, domain.Name())
-	}
-	pubGen, err := newGen(_GenOption{
-		Input: validated, Sink: files.Sink("pub"),
+	domainName := validated.Schema().Name()
+	primary := _GenOption{
+		Input:           validated,
+		Sink:            files.Sink(""),
+		Mode:            view.ModeFull,
 		CompilerVersion: option.CompilerVersion,
 		ModulePrefix:    option.ModulePrefix,
-		Module:          pubModule,
+		Module:          option.Module,
 		VineVersion:     option.VineVersion,
+		VrpcVersion:     option.VrpcVersion,
+		ApiFilter:       option.ApiFilter,
 		Imports:         option.Imports,
-		Mode:            view.ModePub,
-		Out:             option.PubOut,
-		AsModule:        true,
-	})
+		Out:             option.Out,
+		AsModule:        option.AsModule,
+	}
+	switch {
+	case option.ApiOnly:
+		primary.Mode = view.ModeApi
+	case option.PubOnly:
+		primary.Mode = view.ModePub
+	case option.PubOut != "":
+		public := primary
+		public.Mode = view.ModePub
+		public.Out = option.PubOut
+		public.Sink = files.Sink("pub")
+		public.Module = option.PubModule
+		if public.Module == "" {
+			public.Module = DefaultPubModuleName(option.ModulePrefix, option.Module, domainName)
+		}
+		if err := renderPackage(public); err != nil {
+			return err
+		}
+		primary.Mode = view.ModeRegular
+		primary.PubImport.Path = public.Module
+		primary.ExtraDependencies = []string{public.Module}
+	case option.PubImport != "":
+		path, err := ImportPath(option.PubImport)
+		if err != nil {
+			return err
+		}
+		primary.Mode = view.ModeRegular
+		primary.PubImport = source.Import{Path: path, Alias: importPackageName(domainName, true)}
+		primary.ExtraDependencies = []string{option.PubImport}
+	}
+	return renderPackage(primary)
+}
+
+func renderPackage(option _GenOption) error {
+	gen, err := newGen(option)
 	if err != nil {
 		return err
 	}
-	if err := pubGen.gen(validated); err != nil {
-		return err
-	}
-	regularGen, err := newGen(_GenOption{
-		Input: validated, Sink: files.Sink(""),
-		CompilerVersion:   option.CompilerVersion,
-		ModulePrefix:      option.ModulePrefix,
-		Module:            option.Module,
-		VineVersion:       option.VineVersion,
-		Imports:           option.Imports,
-		Out:               option.Out,
-		AsModule:          true,
-		Mode:              view.ModeRegular,
-		PubImportPath:     pubModule,
-		ExtraDependencies: []string{pubModule},
-	})
-	if err != nil {
-		return err
-	}
-	return regularGen.gen(validated)
+	return gen.gen(option.Input)
 }
 
 func newGen(option _GenOption) (*_Gen, error) {
@@ -128,7 +114,7 @@ func newGen(option _GenOption) (*_Gen, error) {
 		vrpcVersion:       option.VrpcVersion,
 		modulePrefix:      option.ModulePrefix,
 		goImports:         option.Imports,
-		pubImportPath:     option.PubImportPath,
+		pubImport:         option.PubImport,
 		extraDependencies: option.ExtraDependencies,
 		out:               option.Out,
 	}
@@ -145,6 +131,10 @@ func newGen(option _GenOption) (*_Gen, error) {
 			if option.Mode == view.ModeApi {
 				g.modName += "api"
 			}
+		}
+		if g.modName == g.pubImport.Path {
+			return nil, optionvalidation.NewValidationError(optionvalidation.FieldGoPublicImport, optionvalidation.RuleInvalid,
+				"the public Go package import path must differ from the generated module path")
 		}
 	}
 	fallback := packageNameFallback(domainParts, option.Mode == view.ModePub)
@@ -182,14 +172,14 @@ func (g *_Gen) gen(validated codegen.Input) error {
 		}
 	}
 	if err := source.GenerateValidated(validated, source.Option{
-		Domain:        g.domain,
-		Bindings:      g.bindings,
-		View:          g.view,
-		Mode:          g.mode,
-		PackageName:   g.pkgName,
-		PubImportPath: g.pubImportPath,
-		Out:           g.out,
-		Sink:          g.sink,
+		Domain:      g.domain,
+		Bindings:    g.bindings,
+		View:        g.view,
+		Mode:        g.mode,
+		PackageName: g.pkgName,
+		PubImport:   g.pubImport,
+		Out:         g.out,
+		Sink:        g.sink,
 	}); err != nil {
 		return err
 	}

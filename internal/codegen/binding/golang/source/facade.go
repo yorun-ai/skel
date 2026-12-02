@@ -40,10 +40,8 @@ func (g *_Gen) genFacadeGo() {
 	}
 
 	payload := &FacadeGoPayload{
-		PackageName: g.pkgName,
-		PubImport: &Import{
-			Path: g.pubImportPath,
-		},
+		PackageName:        g.pkgName,
+		PubImport:          new(g.pubImport),
 		PubPackageName:     importPackageName(g.Domain.Name(), true),
 		Enums:              make([]*Enum, 0),
 		Data:               make([]*Data, 0),

@@ -40,7 +40,7 @@ func (g *_Gen) validateSensitiveMembers() error {
 		}
 	}
 	for _, event := range g.view.Events {
-		if g.isSplitRegular() && event.Ext {
+		if g.aliasesEventPayload(event) {
 			continue // The payload is an alias of the public package's type.
 		}
 		if err := validateSensitiveData(event); err != nil {

@@ -48,7 +48,8 @@ func goModDependencies(imports map[string]string, extraDependencies []string) (r
 
 func (d *_GoImportDependency) fillDefaultVersion() {
 	if d.Version == "" {
-		d.Version = defaultGoImportVersion
+		_, pathMajor, _ := gomodule.SplitPathVersion(d.Module)
+		d.Version = gomodule.ZeroPseudoVersion(gomodule.PathMajorPrefix(pathMajor))
 	}
 }
 
