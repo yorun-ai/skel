@@ -3,6 +3,7 @@ package golang
 import (
 	"go.yorun.ai/skel/internal/codegen"
 	"go.yorun.ai/skel/internal/codegen/binding"
+	"go.yorun.ai/skel/internal/codegen/binding/golang/source"
 	"go.yorun.ai/skel/internal/codegen/binding/golang/view"
 )
 
@@ -19,10 +20,15 @@ type Option struct {
 	ApiOnly         bool
 	Out             string
 	Module          string
-	PubOut          string
-	PubModule       string
-	Imports         map[string]string
-	ModulePrefix    string
+	// PubOut and PubModule select the public target of split module generation.
+	// With PubOnly and AsModule, they can also select the sole output target.
+	PubOut    string
+	PubModule string
+	// PubImport uses this domain's existing public Go package for regular backend output.
+	// With AsModule, it names the public module root and may include @version.
+	PubImport    string
+	Imports      map[string]string
+	ModulePrefix string
 	// VineVersion defaults to DefaultVineVersion and must satisfy MinimumVineVersion.
 	VineVersion string
 	VrpcVersion string
@@ -49,6 +55,6 @@ type _GenOption struct {
 	VrpcVersion     string
 
 	Mode              view.Mode
-	PubImportPath     string
+	PubImport         source.Import
 	ExtraDependencies []string
 }

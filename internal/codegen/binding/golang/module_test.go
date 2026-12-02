@@ -39,6 +39,7 @@ func TestGenerateIncludesDefaultVersionForGoImports(t *testing.T) {
 		Imports: map[string]string{
 			"user": "go.yorun.ai/app/vine/demo/skeled/userpub",
 		},
+		ExtraDependencies: []string{"example.com/public/v2"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -46,6 +47,9 @@ func TestGenerateIncludesDefaultVersionForGoImports(t *testing.T) {
 	content := readGoModForTest(t, outputDir)
 	if !strings.Contains(content, "go.yorun.ai/app/vine/demo/skeled/userpub v0.0.0-00010101000000-000000000000") {
 		t.Fatalf("expected default go import require:\n%s", content)
+	}
+	if !strings.Contains(content, "example.com/public/v2 v2.0.0-00010101000000-000000000000") {
+		t.Fatalf("default public dependency version must match its module path:\n%s", content)
 	}
 }
 

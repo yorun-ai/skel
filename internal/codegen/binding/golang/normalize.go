@@ -22,14 +22,43 @@ func NormalizeOption(option Option) (ResolvedOption, error) {
 	if err != nil {
 		return ResolvedOption{}, err
 	}
-	if option.ApiOnly && option.PubOnly {
-		return ResolvedOption{}, fmt.Errorf("api and pub are mutually exclusive")
+	pubImport := strings.TrimSpace(option.PubImport)
+	if option.PubImport != "" {
+		if option.ApiOnly || option.PubOnly || option.PubOut != "" || option.PubModule != "" {
+			return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoPublicImport, optionvalidation.RuleInvalid,
+				"--go-pub-import cannot be combined with --api, --pub, --go-pub-out or --go-pub-module-path")
+		}
+		if _, err := ImportPath(pubImport); err != nil {
+			return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoPublicImport, optionvalidation.RuleInvalid,
+				fmt.Sprintf("invalid --go-pub-import: %v", err))
+		}
 	}
-	if (option.ApiOnly || option.PubOnly) && (option.PubOut != "" || option.PubModule != "") {
-		return ResolvedOption{}, fmt.Errorf("api/pub mode cannot be combined with go-pub-out or go-pub-module-path")
+	if option.ApiOnly && option.PubOnly {
+		return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoMode, optionvalidation.RuleInvalid,
+			"api and pub are mutually exclusive")
+	}
+	outputField := optionvalidation.FieldGoOutput
+	moduleField := optionvalidation.FieldGoModule
+	identityField := optionvalidation.FieldGoModuleIdentity
+	if option.AsModule && option.PubOnly && option.Out == "" && option.Module == "" {
+		// Public-only output uses the primary generator target. The Go API also
+		// accepts Out and Module for that target when no public fields are set.
+		option.Out, option.Module = option.PubOut, option.PubModule
+		option.PubOut, option.PubModule = "", ""
+		outputField = optionvalidation.FieldGoPublicOutput
+		moduleField = optionvalidation.FieldGoPublicModule
+		identityField = optionvalidation.FieldGoPublicModule
+	}
+	if option.ApiOnly && (option.PubOut != "" || option.PubModule != "") {
+		return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoMode, optionvalidation.RuleInvalid,
+			"--api cannot be combined with --go-pub-out or --go-pub-module-path")
+	}
+	if option.PubOnly && (option.PubOut != "" || option.PubModule != "") {
+		return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoMode, optionvalidation.RuleInvalid,
+			"public-only Go output requires a single output target")
 	}
 	if strings.TrimSpace(option.Out) == "" {
-		return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoOutput, optionvalidation.RuleRequired, "Go output is required")
+		return ResolvedOption{}, optionvalidation.NewValidationError(outputField, optionvalidation.RuleRequired, "Go output is required")
 	}
 	modulePrefix := strings.TrimSpace(option.ModulePrefix)
 	module := strings.TrimSpace(option.Module)
@@ -37,7 +66,7 @@ func NormalizeOption(option Option) (ResolvedOption, error) {
 	pubModule := strings.TrimSpace(option.PubModule)
 	if option.AsModule {
 		if module == "" && modulePrefix == "" {
-			return ResolvedOption{}, optionvalidation.NewValidationError(optionvalidation.FieldGoModuleIdentity, optionvalidation.RuleRequired, "Go module or module prefix is required")
+			return ResolvedOption{}, optionvalidation.NewValidationError(identityField, optionvalidation.RuleRequired, "Go module or module prefix is required")
 		}
 	} else {
 		invalidFields := []struct {
@@ -66,7 +95,7 @@ func NormalizeOption(option Option) (ResolvedOption, error) {
 		field optionvalidation.Field
 	}{
 		{modulePrefix, "Go module prefix", optionvalidation.FieldGoModulePrefix},
-		{module, "Go module", optionvalidation.FieldGoModule},
+		{module, "Go module", moduleField},
 		{pubModule, "Go public module", optionvalidation.FieldGoPublicModule},
 	}
 	for _, field := range moduleFields {
@@ -116,6 +145,7 @@ func NormalizeOption(option Option) (ResolvedOption, error) {
 		Module:          module,
 		PubOut:          pubOut,
 		PubModule:       pubModule,
+		PubImport:       pubImport,
 		Imports:         imports,
 		ModulePrefix:    modulePrefix,
 		VineVersion:     strings.TrimSpace(option.VineVersion),

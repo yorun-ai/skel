@@ -11,23 +11,23 @@ type _Gen struct {
 	types  _Types
 	Domain *schema.Domain
 
-	mode          view.Mode
-	pkgName       string
-	pubImportPath string
-	view          *view.Domain
+	mode      view.Mode
+	pkgName   string
+	pubImport Import
+	view      *view.Domain
 
 	Renderer *binding.Renderer
 }
 
 type Option struct {
-	Sink          binding.FileSink
-	Bindings      binding.TypeBindings
-	Domain        *schema.Domain
-	View          *view.Domain
-	Mode          view.Mode
-	PackageName   string
-	PubImportPath string
-	Out           string
+	Sink        binding.FileSink
+	Bindings    binding.TypeBindings
+	Domain      *schema.Domain
+	View        *view.Domain
+	Mode        view.Mode
+	PackageName string
+	PubImport   Import
+	Out         string
 }
 
 // GenerateValidated renders a domain already checked by codegen.ValidateDomain.
@@ -43,13 +43,13 @@ func GenerateValidated(domain codegen.Input, option Option) error {
 
 func newGen(option Option) *_Gen {
 	return &_Gen{
-		types:         _Types{bindings: option.Bindings},
-		Domain:        option.Domain,
-		mode:          option.Mode,
-		pkgName:       option.PackageName,
-		pubImportPath: option.PubImportPath,
-		view:          option.View,
-		Renderer:      binding.NewRendererWithSink(option.Out, option.Sink),
+		types:     _Types{bindings: option.Bindings},
+		Domain:    option.Domain,
+		mode:      option.Mode,
+		pkgName:   option.PackageName,
+		pubImport: option.PubImport,
+		view:      option.View,
+		Renderer:  binding.NewRendererWithSink(option.Out, option.Sink),
 	}
 }
 

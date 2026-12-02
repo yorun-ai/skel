@@ -137,6 +137,81 @@ func TestRunSkelcGenGoModule(t *testing.T) {
 	assertFileContains(t, filepath.Join(goOut, "go.mod"), "go.yorun.ai/vine v0.33.0")
 }
 
+func TestRunSkelcGenGoImportsExistingPublicPackage(t *testing.T) {
+	root := t.TempDir()
+	contract := filepath.Join(root, "order.skel")
+	writeCLIFile(t, contract, `domain demo.order
+pub data Order { id: string }
+data Receipt { order: Order }
+pub service LookupService { method get { output Order } }
+pub event OrderChangedEvent { payload { order: Order } }
+`)
+	const pubPath = "example.com/shop/contracts"
+	public := filepath.Join(root, "contracts")
+	assertGenerationResult(t, Run([]string{"gen", "go-module", "--pub", "--skel-in", contract,
+		"--go-pub-out", public, "--go-pub-module-path", pubPath}))
+	assertFileContains(t, filepath.Join(public, "go.mod"), "module "+pubPath)
+	assertFileContains(t, filepath.Join(public, "data.go"), "type Order struct")
+	assertFileContains(t, filepath.Join(public, "service.go"), "rpc.ServiceSpecTypeClient")
+
+	for _, command := range []string{"go", "go-module"} {
+		t.Run(command, func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "skeled")
+			args := []string{"gen", command, "--skel-in", contract, "--go-out", out}
+			if command == "go-module" {
+				args = append(args, "--go-module-path", "example.com/shop/order", "--go-pub-import", pubPath+"@v1.2.3")
+			} else {
+				args = append(args, "--go-pub-import", pubPath)
+			}
+			assertGenerationResult(t, Run(args))
+			assertFileGoSourceContains(t, filepath.Join(out, "pub.go"),
+				`import orderpub "example.com/shop/contracts"`, "type Order = orderpub.Order",
+				"type LookupServiceClient = orderpub.LookupServiceClient",
+				"type OrderChangedEvent = orderpub.OrderChangedEvent",
+				"type OrderChangedEventListenerER = orderpub.OrderChangedEventListenerER",
+				"type DefaultOrderChangedEventListenerER = orderpub.DefaultOrderChangedEventListenerER")
+			assertFileContains(t, filepath.Join(out, "data.go"), "type Receipt struct")
+			assertFileContains(t, filepath.Join(out, "service.go"), "rpc.ServiceSpecTypeServer")
+			if command == "go-module" {
+				assertFileContains(t, filepath.Join(out, "go.mod"), pubPath+" v1.2.3")
+			} else {
+				assertFileMissing(t, filepath.Join(out, "go.mod"))
+			}
+		})
+	}
+}
+
+func TestRunSkelcGenGoModulePubDerivesModulePath(t *testing.T) {
+	dir, out := newGenFixture(t)
+	assertGenerationResult(t, Run([]string{"gen", "go-module", "--pub", "--skel-in", dir,
+		"--go-pub-out", out, "--go-module-prefix", "example.com/gen"}))
+	assertFileContains(t, filepath.Join(out, "go.mod"), "module example.com/gen/demo/userpub")
+}
+
+func TestRunSkelcGenGoModulePubValidatesOutputFlags(t *testing.T) {
+	dir, out := newGenFixture(t)
+	for _, test := range []struct {
+		name    string
+		flags   []string
+		message string
+	}{
+		{"missing output", []string{"--go-pub-module-path", "example.com/userpub"}, "missing flag go-pub-out"},
+		{"missing module", []string{"--go-pub-out", out}, "missing flag go-pub-module-path or go-module-prefix"},
+		{"invalid module", []string{"--go-pub-out", out, "--go-pub-module-path", "example.com/userpub/"}, "flag go-pub-module-path must not end with /"},
+		{"API and public", []string{"--api", "--go-pub-out", out, "--go-pub-module-path", "example.com/userpub"}, "api and pub are mutually exclusive"},
+		{"regular output", []string{"--go-out", out, "--go-pub-module-path", "example.com/userpub"},
+			"--pub uses --go-pub-out and --go-pub-module-path instead of --go-out and --go-module-path"},
+		{"regular module", []string{"--go-pub-out", out, "--go-module-path", "example.com/userpub"},
+			"--pub uses --go-pub-out and --go-pub-module-path instead of --go-out and --go-module-path"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			args := []string{"gen", "go-module", "--pub", "--skel-in", dir}
+			assertCommandErrorMessage(t, Run(append(args, test.flags...)), test.message)
+			assertFileMissing(t, out)
+		})
+	}
+}
+
 func TestRunSkelcGenGoModuleWithGoVineVersion(t *testing.T) {
 	dir, goOut := newGenFixture(t)
 

@@ -432,7 +432,7 @@ pub resource LocalResource {
 api service ExampleApiService { auth required  for LocalActor method ping {} }`, []string{"b", "c"}, []string{"b", "c"}, nil, nil},
 		{"config event and task", `pub config ExampleConfig eternal { token: b.Token }
 pub event ExampleEvent { payload { access: c.Access } }
-task ExampleTask { trigger manually { input { token: b.Token } } }`, []string{"b", "c"}, []string{"b", "c"}, []string{"b", "c"}, nil},
+task ExampleTask { trigger manually { input { token: b.Token } } }`, []string{"b", "c"}, []string{"b", "c"}, []string{"b"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()

@@ -65,13 +65,17 @@ func (g *_Gen) buildEventGoPayload() *EventGoPayload {
 	}
 	for _, tokenEvent := range g.view.Events {
 		castedEvent := g.castEvent(tokenEvent, g.eventListenerOnly(tokenEvent), g.eventEmitterOnly(tokenEvent))
-		castedEvent.PayloadAlias = g.isSplitRegular() && tokenEvent.Ext
+		castedEvent.PayloadAlias = g.aliasesEventPayload(tokenEvent)
 		payload.Events = append(payload.Events, castedEvent)
 	}
 
 	imports := buildEventImports(payload.Events)
 	payload.StdImports, payload.ModuleImports = splitImports(imports)
 	return payload
+}
+
+func (g *_Gen) aliasesEventPayload(event *schema.Data) bool {
+	return g.isSplitRegular() && (event.Pub || event.Ext)
 }
 
 func (g *_Gen) eventListenerOnly(event *schema.Data) bool {

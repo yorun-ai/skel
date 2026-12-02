@@ -23,6 +23,7 @@ const (
 	flagGenSkelOut         = "skel-out"
 	flagGenGoOut           = "go-out"
 	flagGenGoPubOut        = "go-pub-out"
+	flagGenGoPubImport     = "go-pub-import"
 	flagGenTSOut           = "ts-out"
 	flagGenApi             = "api"
 	flagGenActor           = "actor"
@@ -176,6 +177,7 @@ func newGenGoFlags() []ucli.Flag {
 		&ucli.BoolFlag{Name: flagGenPrune, Usage: "retain only selected API roots and their type dependencies; requires --api"},
 		&ucli.StringSliceFlag{Name: flagGenName, Usage: "fully qualified local data or enum root; requires --api --prune, repeat to select multiple types"},
 		&ucli.BoolFlag{Name: flagGenPub, Usage: "generate backend public contracts"},
+		&ucli.StringFlag{Name: flagGenGoPubImport, Usage: "import this domain's existing public Go package when generating backend code"},
 		&ucli.StringFlag{Name: flagGenGoVrpcVersion, Usage: "vRPC module version for API clients"},
 		&ucli.StringFlag{Name: flagGenSkelIn, Usage: "skeleton input file or directory"},
 		&ucli.StringFlag{Name: flagGenGoOut, Usage: "Go output directory"},
@@ -198,6 +200,10 @@ func parseGenGoCommand(cmd *ucli.Command) (skelapi.Input, skelapi.GolangOption, 
 	if err != nil {
 		return skelapi.Input{}, skelapi.GolangOption{}, err
 	}
+	pubImport, err := parseGoPubImport(cmd)
+	if err != nil {
+		return skelapi.Input{}, skelapi.GolangOption{}, err
+	}
 	input := skelapi.Input{
 		SkelIn:      cmd.String(flagGenSkelIn),
 		SkelImports: skelImports,
@@ -208,6 +214,7 @@ func parseGenGoCommand(cmd *ucli.Command) (skelapi.Input, skelapi.GolangOption, 
 		ApiFilter:   skelapi.ApiFilter{Actors: cmd.StringSlice(flagGenActor), Prune: cmd.Bool(flagGenPrune), Types: cmd.StringSlice(flagGenName)},
 		Imports:     goImports,
 		PubOnly:     cmd.Bool(flagGenPub),
+		PubImport:   pubImport,
 		ApiOnly:     cmd.Bool(flagGenApi),
 		VrpcVersion: cmd.String(flagGenGoVrpcVersion),
 		Out:         cmd.String(flagGenGoOut),
@@ -223,12 +230,13 @@ func newGenGoModuleFlags() []ucli.Flag {
 		&ucli.BoolFlag{Name: flagGenPrune, Usage: "retain only selected API roots and their type dependencies; requires --api"},
 		&ucli.StringSliceFlag{Name: flagGenName, Usage: "fully qualified local data or enum root; requires --api --prune, repeat to select multiple types"},
 		&ucli.BoolFlag{Name: flagGenPub, Usage: "generate backend public contracts"},
+		&ucli.StringFlag{Name: flagGenGoPubImport, Usage: "import this domain's existing public Go package when generating backend code"},
 		&ucli.StringFlag{Name: flagGenGoVrpcVersion, Usage: "vRPC module version for API clients"},
 		&ucli.StringFlag{Name: flagGenSkelIn, Usage: "skeleton input file or directory"},
 		&ucli.StringSliceFlag{Name: flagGenSkelImport, Usage: "skel dependency mapping in domain=path form; repeat for transitive imports"},
 		&ucli.StringFlag{Name: flagGenGoOut, Usage: "Go output directory"},
 		&ucli.StringFlag{Name: flagGenGoModulePath, Usage: "Go module path"},
-		&ucli.StringFlag{Name: flagGenGoPubOut, Usage: "Go pub output directory"},
+		&ucli.StringFlag{Name: flagGenGoPubOut, Usage: "Go pub output directory; required with --pub"},
 		&ucli.StringFlag{Name: flagGenGoPubModulePath, Usage: "Go pub module path"},
 		&ucli.StringSliceFlag{Name: flagGenGoImport, Usage: "Go import mapping in domain=package form"},
 		&ucli.StringFlag{Name: flagGenGoModulePrefix, Usage: "Go module path prefix"},
@@ -250,6 +258,10 @@ func parseGenGoModuleCommand(cmd *ucli.Command) (skelapi.Input, skelapi.GolangOp
 		return skelapi.Input{}, skelapi.GolangOption{}, err
 	}
 
+	pubImport, err := parseGoPubImport(cmd)
+	if err != nil {
+		return skelapi.Input{}, skelapi.GolangOption{}, err
+	}
 	input := skelapi.Input{
 		SkelIn:      cmd.String(flagGenSkelIn),
 		SkelImports: skelImports,
@@ -259,6 +271,7 @@ func parseGenGoModuleCommand(cmd *ucli.Command) (skelapi.Input, skelapi.GolangOp
 	option := skelapi.GolangOption{
 		ApiFilter:    skelapi.ApiFilter{Actors: cmd.StringSlice(flagGenActor), Prune: cmd.Bool(flagGenPrune), Types: cmd.StringSlice(flagGenName)},
 		PubOnly:      cmd.Bool(flagGenPub),
+		PubImport:    pubImport,
 		ApiOnly:      cmd.Bool(flagGenApi),
 		VrpcVersion:  cmd.String(flagGenGoVrpcVersion),
 		Out:          cmd.String(flagGenGoOut),
@@ -270,7 +283,19 @@ func parseGenGoModuleCommand(cmd *ucli.Command) (skelapi.Input, skelapi.GolangOp
 		Imports:      goImports,
 		VineVersion:  strings.TrimSpace(cmd.String(flagGenGoVineVersion)),
 	}
+	if option.PubOnly && (cmd.IsSet(flagGenGoOut) || cmd.IsSet(flagGenGoModulePath)) {
+		return skelapi.Input{}, skelapi.GolangOption{}, fmt.Errorf("--pub uses --%s and --%s instead of --%s and --%s",
+			flagGenGoPubOut, flagGenGoPubModulePath, flagGenGoOut, flagGenGoModulePath)
+	}
 	return input, option, nil
+}
+
+func parseGoPubImport(cmd *ucli.Command) (string, error) {
+	path := cmd.String(flagGenGoPubImport)
+	if cmd.IsSet(flagGenGoPubImport) && strings.TrimSpace(path) == "" {
+		return "", fmt.Errorf("--%s requires a Go import path", flagGenGoPubImport)
+	}
+	return path, nil
 }
 
 func newGenSkelFlags() []ucli.Flag {

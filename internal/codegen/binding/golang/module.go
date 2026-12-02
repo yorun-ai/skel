@@ -18,8 +18,6 @@ const (
 	decimalVersion = "v1.4.0"
 	vineModule     = "go.yorun.ai/vine"
 	skelModule     = "go.yorun.ai/skel"
-
-	defaultGoImportVersion = "v0.0.0-00010101000000-000000000000"
 )
 
 type _ModuleOption struct {
