@@ -6,6 +6,34 @@ The project follows [Semantic Versioning](https://semver.org/). The public versi
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-02
+
+### Added
+
+- Use `--go-pub-import PACKAGE[@version]` with `gen go` and `gen go-module`
+  to generate backend code against a public Go package from the same Skel
+  domain. The backend reuses public types while generating server interfaces.
+  Standalone backend modules record the public dependency in `go.mod`.
+  Go callers can set `api.GolangOption.PubImport`.
+
+### Fixed
+
+- Split Go packages share public event payload types through aliases. Event
+  emitters and listeners can use the same payload type across the package
+  boundary.
+- Unversioned Go module dependencies use a zero pseudo-version that matches
+  the major version in the module path, such as `/v2`.
+- Incompatible Go generation flags, such as `--api --pub`, now return
+  `INVALID_ARGUMENT`.
+
+### Upgrade Notes
+
+- For `gen go-module --pub`, rename `--go-out` to `--go-pub-out` and
+  `--go-module-path` to `--go-pub-module-path`. Use `--go-module-prefix`
+  to derive the public module path when needed.
+- Regenerate public and backend Go packages together to apply the shared
+  event payload aliases.
+
 ## [0.38.0] - 2026-12-02
 
 ### Changed
@@ -1256,7 +1284,8 @@ Initial public release.
 - Public Skel contract extraction for cross-domain sharing
 - Binary-aware sparse vRPC wire-schema generation for TypeScript clients
 
-[Unreleased]: https://github.com/yorun-ai/skel/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/yorun-ai/skel/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/yorun-ai/skel/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/yorun-ai/skel/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/yorun-ai/skel/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/yorun-ai/skel/compare/v0.35.0...v0.36.0
